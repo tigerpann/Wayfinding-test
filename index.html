@@ -1481,7 +1481,8 @@ const around={ll:null,t:0,list:[]};let road=null;
 function roadsNear(here,around){
  const now=Date.now();
  if(around.ll&&around.ll.distanceTo(here)<120&&now-around.t<(around.list.length?30000:2000))return around.list;
- const kx=111320*Math.cos(here.lat*Math.PI/180),list=[],near=300;
+ if(map.getZoom()<14)return around.ll&&around.ll.distanceTo(here)<1200?around.list:[];
+ const kx=111320*Math.cos(here.lat*Math.PI/180),list=[],near=1500;
  for(const f of map.querySourceFeatures('openmaptiles',{sourceLayer:'transportation',filter:['in',['get','class'],['literal',DRIVE]]})){
   const g=f.geometry,lines=g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[];
   for(const c of lines){
@@ -2271,11 +2272,14 @@ async function keepAwake(want){
  const cars={},lane={};
  const goes=a=>!!(a&&onTrip()&&a.goal===data.trip.id&&a.by==='car'&&a.arr&&!a.done&&fresh(a));
  function measured(c){const p=c.map(q=>new maplibregl.LngLat(q[0],q[1])),at=[0];for(let i=1;i<p.length;i++)at.push(at[i-1]+p[i-1].distanceTo(p[i]));return{p,at,len:at.at(-1)}}
- function nearOn(L,q){
+ function nearOn(L,q,go=null,was=null){
   const kx=Math.cos(q.lat*Math.PI/180)*111320,k=111320;let best={d:Infinity,along:0,dir:0};
   for(let i=1;i<L.p.length;i++){
    const a=L.p[i-1],b=L.p[i],ax=(a.lng-q.lng)*kx,ay=(a.lat-q.lat)*k,dx=(b.lng-a.lng)*kx,dy=(b.lat-a.lat)*k,u=Math.max(0,Math.min(1,-(ax*dx+ay*dy)/(dx*dx+dy*dy||1))),d=Math.hypot(ax+u*dx,ay+u*dy);
-   if(d<best.d)best={d,along:L.at[i-1]+u*(L.at[i]-L.at[i-1]),dir:(Math.atan2(dx,dy)*180/Math.PI+360)%360};
+   if(d>(best.cost??Infinity))continue;
+   const along=L.at[i-1]+u*(L.at[i]-L.at[i-1]),dir=(Math.atan2(dx,dy)*180/Math.PI+360)%360;
+   const cost=d+(go!==null&&Math.abs(spin(go,dir))>100?25:0)+(was!==null?Math.min(20,Math.abs(along-was)/20):0);
+   if(cost<(best.cost??Infinity))best={cost,d,along,dir};
   }
   return best;
  }
@@ -2295,21 +2299,20 @@ async function keepAwake(want){
   }
   if(!isNew&&c.way===w)return c;
   if(c.way!==w){c.way=w;c.path=w&&w.length>1?measured(w):null}
-  const n=c.path&&nearOn(c.path,at),fits=n&&n.d<35&&(c.dir===null||Math.abs(spin(c.dir,n.dir))<100);
+  const n=c.path&&nearOn(c.path,at,c.dir,c.L===c.path?c.at:null),fits=n&&n.d<35&&(c.dir===null||Math.abs(spin(c.dir,n.dir))<100);
   if(fits){c.L=c.path;c.at=n.along}
   else{const r=c.road=findRoad(at,c.dir,c.road,c.box,15);c.L=r;c.at=r?r.m.along:0}
   // Which of us is in front? Close together it takes two clear updates in a row to swap.
   const my=beside(c,Math.min(c.L?c.L.len:0,c.at+c.speed*lag(c)));
   if(!my){c.order=0;c.votes=0}
   else if(!c.order)c.order=my.gap>0?1:-1;
-  else if(isNew){if(Math.sign(my.gap)!==c.order&&Math.abs(my.gap)>15){if(++c.votes>1){c.order=-c.order;c.votes=0}}else c.votes=0}
   return c;
  }
  const lag=c=>{const x=(now()-c.t)/1000;return x>7?0:Math.max(0,Math.min(5,x))};
  // How far ahead of me a friend is, when we're on the same road going the same way.
  function beside(c,along){
   if(!c.L||rideAlong===null||view!=='nav')return null;
-  const T=lineNow(),n=nearOn(T,linePoint(c.L,along)),d=dirAt(c.L,along);
+  const T=lineNow(),d=dirAt(c.L,along),n=nearOn(T,linePoint(c.L,along),d,rideAlong);
   return n.d<20&&Math.abs(spin(d,n.dir))<50?{T,at:n.along,gap:n.along-rideAlong}:null;
  }
  let drifting=false,lastLines=0;
@@ -2329,7 +2332,9 @@ async function keepAwake(want){
      const still=c.speed<1||lag(c)===0,goal=Math.min(c.L.len,c.at+c.speed*lag(c));
      if(moved)c.along=goal;else if(still||goal>c.along||c.along-goal>30)c.along+=(goal-c.along)*ease(still?800:500);
      const my=beside(c,c.along);let need=0;
-     if(my&&c.order){const room=Math.min(40,mpp*56/Math.max(.4,Math.cos(map.getPitch()*Math.PI/180)))*Math.max(0,Math.min(1,(z-15.5)/1));need=c.order>0?Math.max(0,room-my.gap):Math.min(0,-room-my.gap)}
+     if(my&&c.order){
+      if(Math.sign(my.gap)!==c.order&&Math.abs(my.gap)>5){c.votes+=dt;if(c.votes>(Math.abs(my.gap)>15?1800:5000)){c.order=-c.order;c.votes=0}}else c.votes=0;
+      const room=36;need=c.order>0?Math.max(0,room-my.gap):Math.min(0,-room-my.gap)}
      c.push+=(need-c.push)*ease(450);
      if(my&&Math.abs(c.push)>.5){base=linePoint(my.T,my.at+c.push);dir=dirAt(my.T,Math.max(0,my.at+c.push))}
      else{base=linePoint(c.L,c.along);dir=dirAt(c.L,c.along)}
