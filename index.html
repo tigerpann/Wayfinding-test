@@ -101,15 +101,29 @@ svg{display:block;flex:none}
 #tilt{font-weight:650}
 #me[aria-pressed=true]{color:var(--accent)}
 #compass svg{width:30px;height:30px}
-[data-sheet=full] :is(#gbar,#offer){visibility:hidden}
+[data-sheet=full] #crew{visibility:hidden}
 [data-sheet=full] .tools{opacity:0;pointer-events:none}
 
 /* Groups */
-#gbar{display:flex;align-items:center;gap:12px;align-self:center;max-width:100%;min-height:44px;padding:7px 18px;border-radius:22px;text-align:start;animation:drop .4s var(--glide)}
-#gbar i{flex:none;width:11px;height:11px;border-radius:50%;background:#1fa463;animation:breathe 2s ease-in-out infinite}
-#gbar.off i{background:var(--muted);animation:none}
-#gbar span{min-width:0}#gbar b,#gbar small{display:block;overflow:hidden;text-overflow:ellipsis}
-#gbar b{font-weight:550;font-size:.9375rem;line-height:1.3}#gbar small{font-size:.9375rem;color:var(--muted)}
+#crew{display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+.ui>#crew{pointer-events:none}#crew>*{pointer-events:auto}
+#faces{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px 6px;pointer-events:none}
+#faces button{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:48px;padding:0;pointer-events:auto;animation:pop .35s var(--spring)}
+#faces button:active .face{transform:scale(.92)}
+#faces .face{width:48px;height:48px;box-shadow:inset 0 0 0 1px var(--line),var(--shadow)}
+#faces small{padding:1px 7px;border-radius:9px;background:var(--panel);color:var(--text);box-shadow:var(--shadow);font-size:.8125rem;font-weight:550;line-height:1.35;font-variant-numeric:tabular-nums}
+#more .face{color:var(--text);font-size:.9375rem;display:flex;align-items:center;justify-content:center;gap:1px}
+#more svg{width:15px;height:15px;transition:transform .3s var(--spring)}
+[dir=rtl] #more svg,#more[aria-expanded=true] svg{transform:scaleX(-1)}[dir=rtl] #more[aria-expanded=true] svg{transform:none}
+#tip{display:flex;align-items:center;gap:14px;max-width:min(340px,100%);padding:9px 9px 9px 16px;border-radius:20px;text-align:start;animation:drop .3s var(--glide)}
+[dir=rtl] #tip{padding:9px 16px 9px 9px}
+#tip span{min-width:0}#tip b,#tip small{display:block;overflow:hidden;text-overflow:ellipsis}#tip b{font-weight:600;text-align:start}#tip small{font-size:.9375rem;color:var(--muted)}
+#tip button{flex:none;min-height:44px;padding:0 14px;border-radius:14px;background:var(--field);font-weight:550}
+@media (max-width:699px) and (max-height:760px){#crew:has(#more[aria-expanded=true],#tip:not([hidden]))~.tools{display:none}}
+#friends.in{color:var(--accent)}
+@keyframes pop{from{opacity:0;transform:scale(.6)}}
+#crew #offer{align-self:stretch}
+#tip:not([hidden])~#offer{display:none}
 #offer{display:flex;flex-direction:column;gap:10px;padding:14px 16px;border-radius:22px;font-weight:550;animation:drop .4s var(--spring)}
 #offer div{display:flex;gap:8px}
 #offer button,#group button,#together{min-height:46px;padding:0 16px;border-radius:15px;background:var(--field);font-weight:550}
@@ -136,17 +150,20 @@ svg{display:block;flex:none}
 #group ul{margin:0 0 16px;padding:0;list-style:none}
 #group li{display:flex;align-items:center;gap:12px;padding:9px 0}
 #group li span{min-width:0}#group li b,#group li small{display:block;text-align:start}#group li b{font-weight:600}#group li small{font-size:.9375rem;color:var(--muted)}
-.face{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--c);color:#fff;font-weight:650;font-size:1.0625rem}
+.face{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:var(--panel);color:var(--muted);font-weight:650;font-size:1.0625rem;box-shadow:inset 0 0 0 1px var(--line);transition:transform .18s var(--spring),box-shadow .3s}
+/* The coloured outline means one thing: this person is sharing their location right now. */
+.face.on{color:var(--text)}.face.on,#faces .face.on,.friend .face.on{box-shadow:inset 0 0 0 4px var(--c),var(--shadow)}
+#group .face:not(.on){background:var(--field)}
 .friend{z-index:2;display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:none;transition:opacity .4s}
-.friend .face{border:3px solid var(--panel);box-shadow:var(--shadow)}
+.friend .face{box-shadow:var(--shadow)}
 .friend .tagname{max-width:110px;padding:1px 9px;border-radius:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:var(--panel);color:var(--text);box-shadow:var(--shadow);font-size:.8125rem;font-weight:550}
 .friend.stale{opacity:.55}
 @keyframes breathe{50%{opacity:.35}}
 @media (max-width:699px) and (max-height:920px){.zoom{display:none}}
 @media (max-width:699px) and (max-height:760px){.tools{display:grid;grid-template-columns:48px 48px}}
-@media (max-width:699px){#offer:not([hidden])~.tools{display:grid;grid-template-columns:48px 48px}}
-@media (max-width:699px) and (max-height:760px){#offer:not([hidden])~.tools{display:none}}
-@media (min-width:700px){#gbar,#offer{grid-area:1/2/3/3;justify-self:center;align-self:start}#offer{margin-top:72px;max-width:400px}}
+@media (max-width:699px){#crew:has(#offer:not([hidden]))~.tools{display:grid;grid-template-columns:48px 48px}}
+@media (max-width:699px) and (max-height:760px){#crew:has(#offer:not([hidden]))~.tools{display:none}}
+@media (min-width:700px){#crew{grid-area:1/2/3/3;justify-self:end;align-self:start;margin-inline-start:12px}#crew #offer{align-self:flex-end;max-width:400px}}
 
 /* Theme picker */
 #themes{position:fixed;z-index:5;inset-inline-end:calc(70px + env(safe-area-inset-right,0px));width:min(280px,calc(100vw - 86px));max-height:calc(100dvh - 20px);overflow:auto;padding:8px;border:0;border-radius:22px;transform-origin:100% 50%;animation:open .28s var(--spring)}
@@ -292,7 +309,7 @@ svg{display:block;flex:none}
  #grab{display:none}.inner{padding-top:18px}.head{touch-action:auto;user-select:auto;-webkit-user-select:auto}
  .tools{grid-area:1/2/3/3;justify-self:end;align-self:end;margin:0}
  [data-sheet=full] .tools{opacity:1;pointer-events:auto}
- [data-sheet=full] :is(#gbar,#offer){visibility:visible}
+ [data-sheet=full] #crew{visibility:visible}
  .maplibregl-ctrl-bottom-left{bottom:0;left:408px}
  [dir=rtl] .maplibregl-ctrl-bottom-left{right:408px}
  .maplibregl-ctrl-attrib.maplibregl-compact{max-width:none}
@@ -329,8 +346,11 @@ svg{display:block;flex:none}
   <svg id="arrow" class="arrow" viewBox="0 0 48 48" aria-hidden="true"></svg>
   <div><div id="dist"></div><div id="act" dir="auto"></div></div>
  </section>
- <button type="button" class="card" id="gbar" hidden><i></i><span><b id="gline"></b><small id="gtrip" hidden></small></span></button>
- <div class="card" id="offer" role="status" hidden><span id="offerText"></span><div><button type="button" id="offerYes" data-t="grpGo"></button><button type="button" id="offerNo" data-t="grpNo"></button></div></div>
+ <div id="crew">
+  <div id="faces" role="group" data-l="grp" hidden></div>
+  <div class="card" id="tip" role="status" hidden><span><b id="tipName" dir="auto"></b><small id="tipText"></small></span><button type="button" id="tipOpen" data-t="grpOpen"></button></div>
+  <div class="card" id="offer" role="status" hidden><span id="offerText"></span><div><button type="button" id="offerYes" data-t="grpGo"></button><button type="button" id="offerNo" data-t="grpNo"></button></div></div>
+ </div>
  <div class="tools">
   <button type="button" class="card" id="compass" data-l="north" hidden><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M15 3l5 12H10z" fill="var(--red)"/><path d="M15 27l5-12H10z" fill="var(--muted)"/></svg></button>
   <button type="button" class="card" id="theme" data-l="look" aria-haspopup="true" aria-expanded="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 2-2 0-1.5-1-1.5-1-3 0-1 1-2 2-2h2.500A3.5 3.5 0 0 0 21 10.500C21 6 17 3 12 3z"/><path d="M7.5 12h.01M9.5 7.500h.01M14.5 7.500h.01"/></svg></button>
@@ -389,10 +409,10 @@ const wide=()=>innerWidth>=700;
 const TEXT={
  en:{plan:'Plan a trip',from:'Starting point',to:'Destination',mine:'Use my location',swap:'Swap start and destination',hints:'Suggestions',go:'Get directions',clear:'Clear',edit:'Edit trip',turn:'Next turn',north:'Point map north',look:'Theme and language',lang:'Language',theme:'Theme',zin:'Zoom in',zout:'Zoom out',center:'Center on me',trip:'Trip',grab:'Expand or collapse details',steps:'Directions',by:'Travel by',car:'Drive',foot:'Walk',bike:'Cycle',transit:'Train',future:'Include future lines (not open yet)',grp:'Go together',grpNew:'New group',grpIntro:'Everyone who joins sees each other live on the map. The group closes by itself.',grpName:'Your name',grpHours:'Close the group after',hrs:n=>n===1?'1 hour':n+' hours',grpCreate:'Create and share my location',grpJoinT:'Join the group?',grpJoinInfo:x=>`Everyone in it will see your name and live location until ${x}, or until you leave.`,grpJoin:'Join and share my location',grpNo:'Not now',grpClose:'Close',
   grpNeedName:'Type your name first.',grpGone:'This group has ended, or the link is wrong.',grpFail:'Couldn’t connect. Check your connection and try again.',grpFull:'This group is full.',grpEnded:'The group has ended. Your location is no longer shared.',grpWait:'Connecting…',
-  grpInvite:'Send the link',grpCopied:'Link copied',grpAlone:'Nobody else is here yet. Send them the link.',grpMsg:'Join my group and see where everyone is:',grpMsgTrip:x=>`I’m heading to ${x}. Join me:`,
+  grpAll:'Show everyone',grpFew:'Show fewer',grpOpen:'Group',grpInvite:'Send the link',grpCopied:'Link copied',grpAlone:'Nobody else is here yet. Send them the link.',grpMsg:'Join my group and see where everyone is:',grpMsgTrip:x=>`I’m heading to ${x}. Join me:`,
   grpWith:n=>n===1?'Sharing with 1 person':`Sharing with ${n} people`,grpOnly:'Sharing, nobody else yet',grpPaused:'Paused, your location is hidden',grpLeft:x=>`${x} left`,grpPause:'Pause sharing',grpResume:'Share again',grpMore:'Add an hour',grpLeave:'Leave group',grpEnd:'End for everyone',you:'You',
   grpAway:(d,w)=>`${d} away${w?`, about ${w} walk`:''}`,grpNoLoc:'Not sharing right now',grpSeen:x=>`Last seen ${x} ago`,grpArr:x=>`Arrives ${x}`,grpPlan:x=>`${x} away, hasn’t set off`,grpDone:'Arrived',grpNoTraffic:'without traffic',
-  grpCmp:(n,x,d)=>`${n} arrives ${x}, ${d===0?'same time as you':d>0?mins(d)+' after you':mins(-d)+' before you'}`,grpHere:n=>`${n} has arrived`,
+  grpCmp:d=>d===0?'Arrives same time as you':'Arrives '+(d>0?mins(d)+' after you':mins(-d)+' before you'),grpHere:n=>`${n} has arrived`,
   grpOffer:(n,x)=>`${n} is heading to ${x}`,grpGo:'Join trip',tog:{car:'Drive together',foot:'Walk together',bike:'Cycle together',transit:'Ride together'},grpSent:'Your group can see this trip',grpTell:'Tell them in a message',
   start:'Start',startFoot:'Start walking',startBike:'Start cycling',startHereNow:'Start from my location',now:'Now',reached:x=>`You’re at ${x}`,arrival:'arrival',left:'time left',dist:'distance',end:'End',view:v=>`Switch to ${v} view`,
   where:'Where to?',whereInfo:'Type a start and destination, or tap the map twice.',rail:'Light rail',othersSoon:'The Purple and Green lines aren’t open yet.',railSoon:'Tap a station to begin. Trips may use lines that aren’t open yet.',
@@ -413,10 +433,10 @@ const TEXT={
   red:'Red Line',purple:'Purple Line',green:'Green Line',auto:'Match device',white:'White City',orchard:'Orange orchard',dusk:'Jaffa dusk',tide:'Night tide',negev:'Negev',gum:'Bubblegum',news:'Newsprint',blueprint:'Blueprint',neon:'Neon arcade',carmel:'Carmel forest',rain:'Rainy Haifa',cafe:'Café',wine:'Red wine',lilac:'Lilac hour',olive:'Olive grove',reef:'Eilat reef',light:'Light',soft:'Soft dark',dark:'Dark',station:n=>/station$/i.test(n)?n:n+' station',m:'m',km:'km',min:'min',h:'h'},
  he:{plan:'תכנון נסיעה',from:'נקודת מוצא',to:'יעד',mine:'שימוש במיקום שלי',swap:'החלפה בין המוצא ליעד',hints:'הצעות',go:'הצגת מסלול',clear:'ניקוי',edit:'עריכת הנסיעה',turn:'הפנייה הבאה',north:'סיבוב המפה לצפון',look:'ערכת נושא ושפה',lang:'שפה',theme:'ערכת נושא',zin:'הגדלה',zout:'הקטנה',center:'מרכוז על המיקום שלי',trip:'נסיעה',grab:'הרחבה או כיווץ של הפרטים',steps:'הוראות דרך',by:'אופן הנסיעה',car:'רכב',foot:'הליכה',bike:'אופניים',transit:'רכבת',future:'כולל קווים עתידיים (טרם נפתחו)',grp:'נוסעים ביחד',grpNew:'קבוצה חדשה',grpIntro:'כל מי שמצטרף רואה את כולם על המפה בזמן אמת. הקבוצה נסגרת מעצמה.',grpName:'השם שלך',grpHours:'הקבוצה תיסגר אחרי',hrs:n=>n===1?'שעה':n+' שעות',grpCreate:'יצירה ושיתוף המיקום שלי',grpJoinT:'להצטרף לקבוצה?',grpJoinInfo:x=>`כל מי שבקבוצה יראה את השם והמיקום שלך בזמן אמת עד ${x}, או עד ליציאה מהקבוצה.`,grpJoin:'הצטרפות ושיתוף המיקום שלי',grpNo:'לא עכשיו',grpClose:'סגירה',
   grpNeedName:'קודם צריך להקליד שם.',grpGone:'הקבוצה הסתיימה, או שהקישור שגוי.',grpFail:'לא הצלחנו להתחבר. בדקו את החיבור לאינטרנט ונסו שוב.',grpFull:'הקבוצה מלאה.',grpEnded:'הקבוצה הסתיימה. המיקום שלך כבר לא משותף.',grpWait:'מתחברים…',
-  grpInvite:'שליחת הקישור',grpCopied:'הקישור הועתק',grpAlone:'עוד אין כאן אף אחד. שלחו את הקישור.',grpMsg:'הצטרפו לקבוצה שלי וראו איפה כולם:',grpMsgTrip:x=>`אני בדרך אל ${x}. בואו איתי:`,
+  grpAll:'הצגת כולם',grpFew:'הצגת פחות',grpOpen:'קבוצה',grpInvite:'שליחת הקישור',grpCopied:'הקישור הועתק',grpAlone:'עוד אין כאן אף אחד. שלחו את הקישור.',grpMsg:'הצטרפו לקבוצה שלי וראו איפה כולם:',grpMsgTrip:x=>`אני בדרך אל ${x}. בואו איתי:`,
   grpWith:n=>n===1?'משתפים עם אדם אחד':`משתפים עם ${n} אנשים`,grpOnly:'משתפים, עוד אין אף אחד',grpPaused:'בהשהיה, המיקום שלך מוסתר',grpLeft:x=>`נותרו ${x}`,grpPause:'השהיית השיתוף',grpResume:'חזרה לשיתוף',grpMore:'הוספת שעה',grpLeave:'יציאה מהקבוצה',grpEnd:'סיום לכולם',you:'את/ה',
   grpAway:(d,w)=>`במרחק ${d}${w?`, כ־${w} הליכה`:''}`,grpNoLoc:'לא בשיתוף כרגע',grpSeen:x=>`נראה לאחרונה לפני ${x}`,grpArr:x=>`הגעה ב־${x}`,grpPlan:x=>`במרחק ${x}, עוד לא ביציאה`,grpDone:'ביעד',grpNoTraffic:'ללא עומסים',
-  grpCmp:(n,x,d)=>`${n}: הגעה ב־${x}, ${d===0?'יחד איתך':d>0?mins(d)+' אחריך':mins(-d)+' לפניך'}`,grpHere:n=>`${n} כבר ביעד`,
+  grpCmp:d=>d===0?'הגעה יחד איתך':'הגעה '+(d>0?mins(d)+' אחריך':mins(-d)+' לפניך'),grpHere:n=>`${n} כבר ביעד`,
   grpOffer:(n,x)=>`${n} בדרך אל ${x}`,grpGo:'הצטרפות לנסיעה',tog:{car:'נוסעים ביחד',foot:'הולכים ביחד',bike:'רוכבים ביחד',transit:'ברכבת ביחד'},grpSent:'הקבוצה רואה את הנסיעה הזו',grpTell:'לספר להם בהודעה',
   start:'יוצאים לדרך',startFoot:'מתחילים ללכת',startBike:'מתחילים לרכוב',startHereNow:'יציאה מהמיקום שלי',now:'עכשיו',reached:x=>`הגעתם אל ${x}`,arrival:'הגעה',left:'זמן שנותר',dist:'מרחק',end:'סיום',view:v=>`מעבר לתצוגת ${v}`,
   where:'לאן נוסעים?',whereInfo:'הקלידו מוצא ויעד, או הקישו פעמיים על המפה.',rail:'הרכבת הקלה',othersSoon:'הקו הסגול והקו הירוק עדיין לא נפתחו.',railSoon:'הקישו על תחנה כדי להתחיל. ייתכן שהמסלול ישתמש בקווים שטרם נפתחו.',
@@ -480,6 +500,7 @@ const THEMES={
  reef:{name:'Eilat reef',dark:true,panel:'#1f5560',field:'#2b6672',text:'#f0fdfb',muted:'#bfe0df',line:'#4b8a95',accent:'#8ff5e2',on:'#04332f',shade:'4 28 34',red:'#ff9a9a',purple:'#d9b3ff',green:'#86e0a4',onRail:'#1c1420',
   map:{land:'#2a626d',built:'#306974',water:'#174a68',park:'#2e6f62',sand:'#67785f',road:'#559099',major:'#6fa5a8',casing:'#1d525d',path:'#487f89',building:'#3a7580',label:'#effcfa',edge:'#1f5560'}}
 };
+let myColor=null; // my route's colour while my group shares a trip
 let theme=THEMES.white,choice='auto';
 const systemDark=matchMedia('(prefers-color-scheme:dark)');
 function setTheme(id,save){
@@ -553,7 +574,7 @@ function mapColor(l){
  if(src==='boundary')return m.path;
  if(src==='transportation')return /casing/.test(id)?m.casing:/rail|path/.test(id)?m.path:/motorway|trunk/.test(id)?m.major:m.road;
 }
-const OWN=new Set(['route','red','ride','ride-soon','walk','stops','new','new-stops']);
+const OWN=new Set(['mates','route','red','ride','ride-soon','walk','stops','new','new-stops']);
 function paintMap(){
  const set=(id,k,v)=>map.setPaintProperty(id,k,v);
  for(const l of map.getStyle().layers){
@@ -572,9 +593,9 @@ function paintMap(){
  const rail=['match',['get','line'],'purple',theme.purple,'green',theme.green,theme.red];
  for(const id of ['red-line','new-line','ride','ride-soon'])set(id,'line-color',rail);
  for(const id of ['red-names','new-names']){set(id,'text-color',rail);set(id,'text-halo-color',theme.map.edge)}
- for(const id of ['red-casing','new-casing','route-casing','ride-casing','ride-soon-casing'])set(id,'line-color',theme.panel);
+ for(const id of ['mates-casing','red-casing','new-casing','route-casing','ride-casing','ride-soon-casing'])set(id,'line-color',theme.panel);
  if(trip?.jams){trafficPaint();showTraffic()}
- set('walk','line-color',theme.accent);set('route','line-color',theme.accent);
+ set('walk','line-color',myColor||theme.accent);set('route','line-color',myColor||theme.accent);
 }
 
 // Map names in one language: the interface's, or the closest the map data has.
@@ -657,7 +678,7 @@ ready.then(()=>{
  const round={'line-cap':'round','line-join':'round'};
  const labels=map.getStyle().layers.find(l=>l.type==='symbol')?.id;
  const dot=(id,n,line,lng,lat)=>({type:'Feature',properties:{id,...n,line},geometry:{type:'Point',coordinates:[lng,lat]}});
- src('route',EMPTY,{lineMetrics:true});src('walk',EMPTY);src('ride',EMPTY);src('ride-soon',EMPTY);
+ src('mates',EMPTY);src('route',EMPTY,{lineMetrics:true});src('walk',EMPTY);src('ride',EMPTY);src('ride-soon',EMPTY);
  src('red',many(['R1','R2'].map(k=>geo(RED.lines[k].path,{line:'red'}))));
  // Draw each dot on the middle of its track. Only the drawing moves; trips still use the official station points.
  const onTrack=(lng,lat,paths)=>{
@@ -679,6 +700,8 @@ ready.then(()=>{
  // All three lines share one look: a solid band with its stations as white dots inside it.
  line('new-casing','new',11);line('new-line','new',8);
  line('red-casing','red',11);line('red-line','red',8);
+ const beside={'line-offset':['interpolate',['linear'],['zoom'],9,['*',['get','side'],3],14,['*',['get','side'],6],18,['*',['get','side'],12]]};
+ line('mates-casing','mates',9,beside);line('mates','mates',5,{...beside,'line-color':['get','color']});
  line('route-casing','route',12);line('route','route',7);
  line('ride-casing','ride',16);line('ride','ride',12);
  line('ride-soon-casing','ride-soon',16);line('ride-soon','ride-soon',12);
@@ -840,7 +863,7 @@ function clearTrip(){
 function frame(){
  if(wide()){const r=$('sheet').getBoundingClientRect();return lang==='he'?{top:70,bottom:60,left:90,right:Math.round(innerWidth-r.left)+50}:{top:70,bottom:60,left:Math.round(r.right)+50,right:90}}
  const head=view==='preview'?$('summary'):$('f');
- const bar=$('gbar'),top=Math.max(head.offsetTop+head.offsetHeight,bar.hidden?0:bar.offsetTop+bar.offsetHeight)+62; // leaves room for the pin
+ const bar=$('crew'),top=Math.max(head.offsetTop+head.offsetHeight,wide()||!bar.offsetHeight?0:bar.offsetTop+bar.offsetHeight)+62; // leaves room for the pin
  return{top,bottom:Math.max(20,Math.min(sheetH+30,innerHeight-top-80)),left:lang==='he'?76:44,right:lang==='he'?44:76};
 }
 function fitTo(coords,maxZoom=16.5){
@@ -877,7 +900,7 @@ function play(legs){
  const time=1700+legs.length*350;
  const single=sources[0]==='route';
  if(single)ready.then(()=>{if(id===playing){grad(.0001);draw('route',1)}});
- function grad(p){for(const [l,c] of [['route',theme.accent],['route-casing',theme.panel]])map.setPaintProperty(l,'line-gradient',['step',['line-progress'],c,p,'rgba(0,0,0,0)'])}
+ function grad(p){for(const [l,c] of [['route',myColor||theme.accent],['route-casing',theme.panel]])map.setPaintProperty(l,'line-gradient',['step',['line-progress'],c,p,'rgba(0,0,0,0)'])}
  let shown=-1,t0;
  const tick=t=>{
   if(id!==playing)return;
@@ -1787,7 +1810,7 @@ async function keepAwake(want){
  const FIREBASE={apiKey:'AIzaSyBxJMRVCXUHEwlnLvyJIjtq3F63nRGWJI8',authDomain:'wayfinding-ebcfa.firebaseapp.com',databaseURL:'https://wayfinding-ebcfa-default-rtdb.europe-west1.firebasedatabase.app',projectId:'wayfinding-ebcfa',appId:'1:302563875766:web:dc98152bfd948ef49abf17'};
  const SDK='https://www.gstatic.com/firebasejs/10.12.2/firebase-';
  const HOME='https://tigerpann.github.io/Wayfinding-test/';
- const COLORS=['#1565c0','#c2185b','#00796b','#6a3fb5','#b34700','#4b7a1e','#7a4a3a','#8a1538'],MOST=8,HOUR=36e5;
+ const COLORS=['#2f7de1','#e0458b','#0f9c8c','#8e5be8','#dd6b10','#7a9413','#a8694a','#1499c9'],MOST=8,HOUR=36e5;
  let fb=null,uid=null,skew=0,gid=null,data=null,stop=null,paused=false,invited=null,refused='',marks={},lastSent=0,lastSpot=null,lastKey='',screen='';
  const now=()=>Date.now()+skew;
  const save=()=>{try{gid?localStorage.setItem('group',JSON.stringify({gid,paused})):localStorage.removeItem('group')}catch(e){}};
@@ -1918,27 +1941,122 @@ async function keepAwake(want){
   const d=here.distanceTo(place(p.lng,p.lat,''));
   return[t('grpAway',fmt(d),d<3000&&d>30?mins(d*pace('foot')):''),old].filter(Boolean).join(', ');
  }
- function tripLine(){
-  if(!data?.trip)return'';
-  const rest=others().map(([id,p])=>({n:p.name,...data.at?.[id]})).filter(p=>p.goal===data.trip.id&&p.t);
-  if(!rest.length)return'';
-  const last=rest.sort((a,b)=>(due(b)||0)-(due(a)||0))[0];
-  if(last.done)return t('grpHere',iso(last.n));
-  if(!last.arr)return'';
-  const me=onTrip()?mine():null;
-  return me?t('grpCmp',iso(last.n),hour(last.arr),Math.abs(last.arr-me)<60000?0:(last.arr-me)/1000):iso(last.n)+': '+t('grpArr',hour(last.arr));
+ /* Everyone's icon, at the top beside the map buttons */
+ const FEW=4;
+ let wideOpen=false,tipFor=null,tipTimer=0,shown='';
+ const sharing=id=>{const a=data.at?.[id];return id===uid?!paused&&!!here:!!a&&fresh(a)};
+ const said=id=>{
+  if(id!==uid)return status(data.at?.[id]);
+  const left=t('grpLeft',span(data.meta.expires-now()));
+  return t('you')+', '+(paused?t('grpNoLoc').toLowerCase():left);
+ };
+ // Short text under an icon: when that person arrives.
+ function arrives(id){
+  if(!data.trip)return'';
+  if(id===uid)return onTrip()&&mine()?hour(mine()):'';
+  const a=data.at?.[id];
+  if(!a||a.goal!==data.trip.id||!fresh(a))return'';
+  return a.done?t('grpDone'):a.arr?hour(a.arr):'';
+ }
+ function faces(on){
+  const row=$('faces');row.hidden=!on;
+  if(!on){row.textContent='';shown='';wideOpen=false;closeTip();return}
+  const rest=others().sort((a,b)=>sharing(b[0])-sharing(a[0])||a[1].name.localeCompare(b[1].name)),all=[[uid,data.people[uid]],...rest];
+  const fold=all.length>FEW+1,list=fold&&!wideOpen?all.slice(0,FEW):all;
+  const key=JSON.stringify([lang,wideOpen,list.map(([id])=>id),all.length]);
+  if(key!==shown){
+   const had=document.activeElement?.closest?.('#faces button')?.dataset.id,old=new Set([...row.children].map(x=>x.dataset.id));
+   shown=key;row.textContent='';
+   for(const [id] of list){
+    const b=el('button');b.type='button';b.dataset.id=id;b.append(el('span',undefined,'face'),el('small'));b.onclick=()=>visit(id);
+    if(old.has(id))b.style.animation='none';
+    row.append(b);
+   }
+   if(fold){
+    const b=el('button'),f=el('span',undefined,'face');b.type='button';b.id='more';b.dataset.id='more';b.setAttribute('aria-expanded',wideOpen);b.setAttribute('aria-label',t(wideOpen?'grpFew':'grpAll'));
+    f.innerHTML='<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';if(!wideOpen)f.append(el('span','+'+(all.length-FEW)));
+    b.append(f);b.style.animation='none';b.onclick=()=>{wideOpen=!wideOpen;update()};row.append(b);
+   }
+   if(had)[...row.children].find(x=>x.dataset.id===had)?.focus();
+  }
+  for(const b of row.children){
+   const p=data.people[b.dataset.id];if(!p)continue;
+   const [f,cap]=b.children,at=arrives(b.dataset.id);
+   f.style.setProperty('--c',COLORS[p.color]);f.classList.toggle('on',sharing(b.dataset.id));f.textContent=[...p.name][0].toUpperCase();
+   cap.textContent=at;cap.hidden=!at;b.setAttribute('aria-label',p.name+', '+said(b.dataset.id));
+  }
+  if(tipFor){if(data.people[tipFor])fillTip();else closeTip()}
+ }
+ function fillTip(){$('tipName').textContent=data.people[tipFor].name;$('tipText').textContent=versus(tipFor)||said(tipFor)}
+ // "Arrives 13:17, 8 min after you" when both of us are on the way.
+ function versus(id){
+  const a=data.at?.[id],me=onTrip()?mine():null;
+  if(id===uid||!me||!a?.arr||a.done||a.goal!==data.trip?.id||!fresh(a))return'';
+  const d=Math.abs(a.arr-me)<60000?0:(a.arr-me)/1000;
+  return t('grpCmp',d);
+ }
+ function closeTip(){
+  clearTimeout(tipTimer);
+  const away=tipFor&&tipFor!==uid&&view==='nav'&&!follow;
+  tipFor=null;$('tip').hidden=true;
+  if(away)$('me').click(); // back to my own trip by itself, so nobody has to tap while driving
+ }
+ function visit(id){
+  tipFor=id;fillTip();$('tip').hidden=false;$('tipOpen').hidden=view==='nav';
+  clearTimeout(tipTimer);tipTimer=setTimeout(closeTip,8000);
+  const a=data.at?.[id],to=id===uid?here&&[here.lng,here.lat]:a&&[a.lng,a.lat];
+  if(!to)return;
+  if(id===uid&&view==='nav'){$('me').click();return}
+  setFollow(false);
+  const f=frame();
+  map.easeTo({center:to,zoom:Math.max(map.getZoom(),15.5),offset:[(f.left-f.right)/2,(f.top-f.bottom)/2],duration:calm.matches?0:900});
+ }
+ $('tipOpen').onclick=()=>{closeTip();open('in')};
+
+ /* Friends' routes on a shared trip. Each phone works them out from where the friend is, so no route is ever uploaded. */
+ const ways={};let drawn='';
+ function progress(c,p){ // nearest point of a route: how far off it, and what is left of it
+  const k=Math.cos(p.lat*Math.PI/180)*111320;let best=Infinity,left=c;
+  for(let i=1;i<c.length;i++){
+   const ax=(c[i-1][0]-p.lng)*k,ay=(c[i-1][1]-p.lat)*111320,dx=(c[i][0]-c[i-1][0])*k,dy=(c[i][1]-c[i-1][1])*111320,u=Math.max(0,Math.min(1,-(ax*dx+ay*dy)/(dx*dx+dy*dy||1))),d=Math.hypot(ax+u*dx,ay+u*dy);
+   if(d<best){best=d;left=[[c[i-1][0]+(c[i][0]-c[i-1][0])*u,c[i-1][1]+(c[i][1]-c[i-1][1])*u],...c.slice(i)]}
+  }
+  return{off:best,left};
+ }
+ async function findWay(id,a,trip_){
+  const w=ways[id]={trip:trip_.id,by:a.by,asked:Date.now(),coords:ways[id]?.trip===trip_.id&&ways[id].by===a.by?ways[id].coords:null};
+  try{
+   const r=await fetch(`https://routing.openstreetmap.de/routed-${a.by}/route/v1/driving/${a.lng},${a.lat};${trip_.lng},${trip_.lat}?overview=full&geometries=geojson`),d=await r.json();
+   if(ways[id]===w&&d.code==='Ok'){w.coords=d.routes[0].geometry.coordinates;update()}
+  }catch(e){}
+ }
+ function mates(on){
+  const color=on&&onTrip()?COLORS[data.people[uid].color]:null;
+  if(color!==myColor){
+   myColor=color;
+   if(styled){for(const l of ['walk','route'])map.setPaintProperty(l,'line-color',myColor||theme.accent);if(!rider)trafficPaint()}
+  }
+  const out=[];let n=0;
+  if(on&&data.trip)for(const [id,p] of others()){
+   const a=data.at?.[id],by=a?.by;
+   if(!a||a.goal!==data.trip.id||a.done||!fresh(a)||!['car','foot','bike'].includes(by)){continue}
+   const w=ways[id],same=w&&w.trip===data.trip.id&&w.by===by,on_=same&&w.coords&&progress(w.coords,a);
+   n++;
+   if((!same||(!w.coords||on_.off>60)&&Date.now()-w.asked>20000)&&!document.hidden)findWay(id,a,data.trip);
+   if(on_)out.push(geo(on_.left,{color:COLORS[p.color],side:(n%2?1:-1)*Math.ceil(n/2)}));
+  }
+  for(const id in ways)if(!on||!data.people[id])delete ways[id];
+  const key=JSON.stringify(out);
+  if(key!==drawn){drawn=key;put('mates',many(out))}
  }
 
  /* Drawing */
  function update(){
   const on=!!(gid&&data),n=others().length,offer=on&&data.trip;
   keepAwake(view==='nav'||on&&!paused);
-  $('gbar').hidden=!on;$('gbar').classList.toggle('off',paused);
+  $('friends').classList.toggle('in',on);
   $('friends').hidden=view==='nav';
-  if(on){
-   $('gline').textContent=(paused?t('grpPaused'):n?t('grpWith',n):t('grpOnly'))+(lang==='he'?' · ':', ')+t('grpLeft',span(data.meta.expires-now()));
-   const line=tripLine();$('gtrip').textContent=line;$('gtrip').hidden=!line;
-  }
+  faces(on);mates(on);
   const from=offer&&data.people[data.trip.from],show_=!!(from&&data.trip.from!==uid&&!onTrip()&&seen!==data.trip.id&&view!=='nav');
   if(show_)$('offerText').textContent=t('grpOffer',iso(from.name),iso(data.trip.label));
   $('offer').hidden=!show_;
@@ -1952,7 +2070,7 @@ async function keepAwake(want){
     marks[id]=marker('friend','<div class="face"></div><div class="tagname" dir="auto"></div>',[a.lng,a.lat],{anchor:'top',offset:[0,-20]});
    }
    const e=marks[id].getElement();
-   e.style.setProperty('--c',COLORS[p.color]);e.firstElementChild.textContent=[...p.name][0].toUpperCase();e.lastElementChild.textContent=p.name;
+   e.style.setProperty('--c',COLORS[p.color]);e.firstElementChild.classList.toggle('on',fresh(a));e.firstElementChild.textContent=[...p.name][0].toUpperCase();e.lastElementChild.textContent=p.name;
    e.classList.toggle('stale',!fresh(a));glide(id,[a.lng,a.lat]);
   }
   for(const id in marks)if(!data?.people?.[id]){marks[id].remove();delete marks[id]}
@@ -1981,10 +2099,10 @@ async function keepAwake(want){
  function people(){
   const ul=box.querySelector('ul');if(!ul)return;
   ul.textContent='';
-  const row=(p,text)=>{const li=el('li'),face=el('div',[...p.name][0].toUpperCase(),'face'),x=el('span'),b=el('b',p.name);b.dir='auto';face.style.setProperty('--c',COLORS[p.color]);x.append(b,el('small',text));li.append(face,x);ul.append(li)};
+  const row=(p,text,live)=>{const li=el('li'),face=el('div',[...p.name][0].toUpperCase(),'face'),x=el('span'),b=el('b',p.name);b.dir='auto';face.style.setProperty('--c',COLORS[p.color]);face.classList.toggle('on',live);x.append(b,el('small',text));li.append(face,x);ul.append(li)};
   const me=data.people[uid],a=data.at?.[uid];
-  row({...me,name:me.name},t('you')+(paused?', '+t('grpNoLoc').toLowerCase():onTrip()&&mine()?', '+(arrival.fixed?t('grpArr',hour(mine())):t('grpPlan',mins(arrival.secs))):''));
-  for(const [id,p] of others())row(p,status(data.at?.[id]));
+  row({...me,name:me.name},t('you')+(paused?', '+t('grpNoLoc').toLowerCase():onTrip()&&mine()?', '+(arrival.fixed?t('grpArr',hour(mine())):t('grpPlan',mins(arrival.secs))):''),sharing(uid));
+  for(const [id,p] of others())row(p,status(data.at?.[id]),sharing(id));
   box.querySelector('.alone').hidden=!!others().length;
   box.querySelector('.time').textContent=t('grpLeft',span(data.meta.expires-now()));
   box.querySelector('.more').hidden=data.meta.expires-now()>7*HOUR;
@@ -2036,7 +2154,6 @@ async function keepAwake(want){
  box.addEventListener('close',()=>refused='');
  box.addEventListener('click',e=>{if(e.target===box){const r=box.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)box.close()}});
  $('friends').onclick=()=>open(gid&&data?'in':'new');
- $('gbar').onclick=()=>{if(view!=='nav')open('in')};
 
  /* Trips offered to the group */
  $('together').onclick=async()=>{
