@@ -836,7 +836,7 @@ function show(v){
 }
 function puck(){
  const el=dot.getElement(),nav=view==='nav';
- if(el.dataset.nav!==String(nav)){el.dataset.nav=nav;el.innerHTML=nav?onFootNow()?NAV:NAV_ROAD:DOT;el.classList.toggle('live',!nav)}
+ if(el.dataset.nav!==String(nav)){el.dataset.nav=nav;el.innerHTML=nav?!walkTo&&mode()==='car'?NAV_ROAD:NAV:DOT;el.classList.toggle('live',!nav)}
  if(nav){onFootNow()?glideWalk():glideRide();return}
  dot.setLngLat(here);dot.setRotation(0);
 }
@@ -1424,7 +1424,7 @@ function sense(coords){
  let dir=null;
  if(wheels&&Number.isFinite(coords.heading)&&coords.heading!==null&&travel.speed>2.5)dir=coords.heading;
  else{
-  const far=Math.max(10,Math.min(accuracy*.7,25));
+  const far=Math.max(mode()==='bike'&&!walkTo?22:10,Math.min(accuracy*.7,25));
   for(let i=travel.trail.length-2;i>=0&&dir===null;i--)if(here.distanceTo(travel.trail[i].ll)>=far)dir=toward(travel.trail[i].ll,here);
  }
  // A car that stops still points the same way; a person can turn on the spot.
@@ -1470,6 +1470,54 @@ function bearingAhead(){
  const T=lineNow(),m=T.m||match(T);
  return m&&T.len>1?dirAt(T,m.along):null;
 }
+// The roads around me, from the map's own tiles, so no extra service is asked.
+const DRIVE=['motorway','trunk','primary','secondary','tertiary','minor','service'];
+let around={ll:null,t:0,list:[]},road=null;
+function roadsNear(){
+ const now=Date.now();
+ if(around.ll&&around.ll.distanceTo(here)<120&&now-around.t<(around.list.length?30000:2000))return around.list;
+ const kx=111320*Math.cos(here.lat*Math.PI/180),list=[],near=300;
+ for(const f of map.querySourceFeatures('openmaptiles',{sourceLayer:'transportation',filter:['in',['get','class'],['literal',DRIVE]]})){
+  const g=f.geometry,lines=g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[];
+  for(const c of lines){
+   let hit=false;
+   for(let i=1;i<c.length&&!hit;i++){
+    const x=[c[i-1][0],c[i][0]].map(v=>(v-here.lng)*kx),y=[c[i-1][1],c[i][1]].map(v=>(v-here.lat)*111320);
+    hit=Math.min(...x)<near&&Math.max(...x)>-near&&Math.min(...y)<near&&Math.max(...y)>-near;
+   }
+   if(hit)list.push({c,way:+f.properties.oneway||0,small:f.properties.class==='service'});
+  }
+ }
+ around={ll:here,t:now,list};
+ return list;
+}
+// The road I'm on: close by, running the way I'm going, and not against a one-way street.
+function findRoad(){
+ const kx=111320*Math.cos(here.lat*Math.PI/180),go=travel.dir;let best=null;
+ for(const r of roadsNear())for(let j=1;j<r.c.length;j++){
+  const a=r.c[j-1],b=r.c[j],ax=(a[0]-here.lng)*kx,ay=(a[1]-here.lat)*111320,dx=(b[0]-a[0])*kx,dy=(b[1]-a[1])*111320;
+  const u=Math.max(0,Math.min(1,-(ax*dx+ay*dy)/(dx*dx+dy*dy||1))),d=Math.hypot(ax+u*dx,ay+u*dy);
+  if(d>40)continue;
+  const dir=(Math.atan2(dx,dy)*180/Math.PI+360)%360,turn=go===null?0:Math.abs(spin(go,dir)),back=r.way?r.way<0:turn>90;
+  const wrong=go===null?0:back?180-turn:turn;
+  const cost=d+(wrong>30?Math.min(40,(wrong-30)*.6):0)+(r.small?5:0)-(road&&road.c===r.c?6:0);
+  if(!best||cost<best.cost)best={cost,d,wrong,r,j,u,back};
+ }
+ if(!best||best.d>Math.max(25,Math.min(accuracy*1.2,40))||best.wrong>60)return null;
+ const {r,back}=best;
+ let L=road&&road.c===r.c&&road.back===back?road:null;
+ if(!L){
+  const p=(back?[...r.c].reverse():r.c).map(q=>new maplibregl.LngLat(q[0],q[1])),at=[0];
+  for(let i=1;i<p.length;i++)at.push(at[i-1]+p[i-1].distanceTo(p[i]));
+  // Roads are cut into pieces at map tiles, so carry straight on past the end until the next GPS point.
+  const e=p.at(-1),q=p.findLast((x,i)=>i<p.length-1&&x.distanceTo(e)>2)||p[0],m=q.distanceTo(e)||1;
+  p.push(new maplibregl.LngLat(e.lng+(e.lng-q.lng)*60/m,e.lat+(e.lat-q.lat)*60/m));at.push(at.at(-1)+60);
+  L={c:r.c,back,p,at,len:at.at(-1)};
+ }
+ const n=r.c.length-1,seg=back?n-best.j:best.j-1,u=back?1-best.u:best.u;
+ L.m={d:best.d,along:L.at[seg]+u*(L.at[seg+1]-L.at[seg])};
+ return L;
+}
 let rerouting=null,misses=0;
 async function reroute(show){
  const old=rerouting=steps;
@@ -1484,10 +1532,12 @@ function check(T){
  if(!m)return;
  const turn=travel.dir===null?0:Math.abs(spin(travel.dir,m.dir));
  const limit=foot?Math.max(35,Math.min(accuracy*1.5,60)):Math.max(30,Math.min(accuracy*1.2,60));
- const lost=m.d>limit||!foot&&m.d>Math.max(20,accuracy)&&turn>40;
+ let lost=m.d>limit||!foot&&m.d>Math.max(20,accuracy)&&turn>40;
+ if(car&&!lost&&m.d>12&&turn>40){const r=findRoad();lost=!!r&&r.m.d+6<m.d}
  T.away=lost?T.away+1:0;
  if(!lost&&turn>120)T.wrong+=travel.hop;else if(turn<70)T.wrong=0;
  T.on=!lost&&T.wrong<15;
+ road=!car||T.on?null:findRoad();
  if(!lost)T.along=m.along;
  // Poor GPS, as in a tunnel, says nothing about leaving the route.
  if(accuracy>100||rerouting===steps&&Date.now()-last<15000)return;
@@ -1551,8 +1601,9 @@ function glideWalk(){
  let lastCam=null;
  requestAnimationFrame(step);
 }
-// On wheels, the arrow sits on the route and faces along it, whatever way the phone is turned. It moves on every
-// frame at the current speed, so it doesn't wait for the next GPS point. Off the route it shows the real place.
+// When driving, the arrow sits on the road and faces along it, whatever way the phone is turned: the route's road while
+// I follow it, or the road I'm really on if I leave it. It moves on every
+// frame at the current speed, so it doesn't wait for the next GPS point. Away from any road, and when cycling, it shows the real place.
 let riding=false,want=null;
 const onWheels=()=>view==='nav'&&!onFootNow()&&!!here;
 function glideRide(){
@@ -1564,7 +1615,7 @@ function glideRide(){
   if(!onWheels()){riding=false;want=null;return}
   requestAnimationFrame(step);
   const dt=Math.min(100,now-last),ease=ms=>calm.matches?1:1-Math.exp(-dt/ms);last=now;
-  const L=lineNow(),on=L.on&&!!L.m,since=(Date.now()-travel.t)/1000,moved=L!==T||on!==was;
+  const R=lineNow(),drive=mode()==='car',L=R.on&&R.m?R:road||R,on=drive&&(L===road||R.on&&!!R.m),since=(Date.now()-travel.t)/1000,moved=L!==T||on!==was;
   let base,to;
   if(on){
    const goal=Math.min(L.len,L.m.along+(travel.speed>1?travel.speed*(Math.min(1.5,since)+.35):0));
