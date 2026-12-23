@@ -2273,7 +2273,7 @@ async function keepAwake(want){
  /* Who has the middle of the road where. Along each friend's route: my route comes first, then the friends in order.
     The first one on a stretch gets the middle, the next ones go beside it. Worked out again only when a route changes. */
  let plans={},planned='',mark=0;const stamps=new WeakMap(),stampOf=o=>{if(!stamps.has(o))stamps.set(o,++mark);return stamps.get(o)};
- const STEP=15,NEXT=[0,1,2,-1,-2,3,-3,4,-4];
+ const GLIDE=45,STEP=8,NEXT=[0,1,2,-1,-2,3,-3,4,-4];
  function planLanes(list){ // list: [id, {p,at,len}]
   const mine=view!=='browse'&&steps.length?lineNow():null;
   const key=(mine?stampOf(mine):0)+'|'+list.map(([id,L])=>id+stampOf(L)).join();
@@ -2294,32 +2294,38 @@ async function keepAwake(want){
     for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(const [qx,qy,vx,vy,side] of cells.get((cx+i)+','+(cy+j))||[]){
      const dot_=ux*vx+uy*vy,rx=qx-x,ry=qy-y;
      // The same road: within 11 m sideways, next to each other, in either direction.
-     if(Math.abs(dot_)>.8&&Math.abs(rx*uy-ry*ux)<11&&Math.abs(rx*ux+ry*uy)<=STEP)taken.add(dot_>0?side:-side||0);
+     if(Math.abs(dot_)>.8&&Math.abs(rx*uy-ry*ux)<11&&Math.abs(rx*ux+ry*uy)<=STEP/2+.6)taken.add(dot_>0?side:-side||0);
     }
     pts.push({x,y,ux,uy,m,side:NEXT.find(v=>!taken.has(v))??0});
    });
    // Stretches, without the short flickers at junctions
    let runs=[];
    for(const q of pts){const r=runs.at(-1);r&&r.side===q.side?r.to=q.m+STEP:runs.push({from:q.m,to:q.m+STEP,side:q.side})}
-   for(let i=0;runs.length>1&&i<runs.length;)if(runs[i].to-runs[i].from<60){const near=runs[i-1]||runs[i+1];if(i)near.to=runs[i].to;else near.from=runs[i].from;runs.splice(i,1);i=0}else i++;
+   for(let i=0;runs.length>1&&i<runs.length;)if(runs[i].to-runs[i].from<(i&&i<runs.length-1?45:9)){const near=runs[i-1]||runs[i+1];if(i)near.to=runs[i].to;else near.from=runs[i].from;runs.splice(i,1);i=0}else i++;
    runs=runs.reduce((a,r)=>{const l=a.at(-1);l&&l.side===r.side?l.to=r.to:a.push(r);return a},[]);
    if(runs.length){runs[0].from=0;runs.at(-1).to=L.len+1}
+   // Where the side changes, slide over on the shared part, so a line that is alone on its road is always in the middle.
+   for(let i=1;i<runs.length;i++){
+    const a=runs[i-1],b=runs[i],into=Math.abs(b.side)>=Math.abs(a.side),r=into?b:a,len=Math.min(GLIDE,(r.to-r.from)*.45);
+    b.cut=into?[a.to,a.to+len]:[a.to-len,a.to];
+   }
    plans[id]={L,runs};
    for(const q of pts)add(q.x,q.y,q.ux,q.uy,runs.find(r=>q.m<r.to)?.side??0);
   }
  }
  // Where a friend's line sits at a point of their route: 0 is the middle. It slides over between stretches.
- const GLIDE=60;
  function laneAt(id,m){
   const runs=plans[id]?.runs;if(!runs?.length)return 0;
-  const i=Math.max(0,runs.findIndex(r=>m<r.to)),r=runs[i],mix=(a,b,u)=>{u=Math.max(0,Math.min(1,u));return a+(b-a)*u*u*(3-2*u)};
-  if(runs[i+1]&&r.to-m<GLIDE/2)return mix(r.side,runs[i+1].side,(m-r.to+GLIDE/2)/GLIDE);
-  if(i&&m-r.from<GLIDE/2)return mix(runs[i-1].side,r.side,(m-r.from+GLIDE/2)/GLIDE);
-  return r.side;
+  let side=runs[0].side;
+  for(let i=1;i<runs.length;i++){
+   const [a,b]=runs[i].cut;if(m<=a)break;
+   const u=Math.min(1,(m-a)/(b-a||1));side+=(runs[i].side-side)*u*u*(3-2*u);
+  }
+  return side;
  }
  function pieces(id,L,from,color){
   const runs=plans[id]?.runs||[{from:0,to:L.len+1,side:0}],cuts=[from];
-  runs.forEach((r,i)=>{if(i)for(let k=0;k<=20;k++)cuts.push(r.from-GLIDE/2+GLIDE*k/20)});
+  runs.forEach((r,i)=>{if(i)for(let k=0;k<=20;k++)cuts.push(r.cut[0]+(r.cut[1]-r.cut[0])*k/20)});
   cuts.push(L.len);
   const at=cuts.filter(m=>m>=from&&m<=L.len).sort((a,b)=>a-b),out=[],xy=m=>{const q=pointAt(L,m);return[q.lng,q.lat]};
   let v=0;
@@ -2402,7 +2408,7 @@ async function keepAwake(want){
      c.push+=(need-c.push)*ease(450);
      if(my&&Math.abs(c.push)>.5){base=linePoint(my.T,my.at+c.push);dir=dirAt(my.T,Math.max(0,my.at+c.push))}
      else{base=linePoint(c.L,c.along);dir=dirAt(c.L,c.along)}
-     base=shift(base,dir+90,(c.L===c.path?laneAt(id,c.along):0)*px*mpp);
+     base=shift(base,dir+90,(c.L===c.path?laneAt(id,Math.max(0,c.along+c.push)):0)*px*mpp);
     }else{base=c.ll;dir=c.dir}
     if(moved||c.pushed!==(Math.abs(c.push)>.5)){c.gx=c.pos.lng-base.lng;c.gy=c.pos.lat-base.lat;c.on=c.L;c.pushed=Math.abs(c.push)>.5}
     c.gx*=1-ease(400);c.gy*=1-ease(400);
