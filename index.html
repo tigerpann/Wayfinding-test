@@ -813,6 +813,7 @@ function show(v){
 function puck(){
  const el=dot.getElement(),nav=view==='nav';
  if(el.dataset.nav!==String(nav)){el.dataset.nav=nav;el.innerHTML=nav?NAV:DOT;el.classList.toggle('live',!nav)}
+ if(nav&&onFootNow()){glideWalk();return}
  dot.setRotation(nav?heading??bearingAhead()??0:0);
 }
 function setFollow(on){follow=on;$('me').setAttribute('aria-pressed',on&&!!here)}
@@ -1421,7 +1422,36 @@ function guide(){
  $('eta').textContent=clock(time);$('left').textContent=mins(time);
  $('togo').textContent=fmt(Math.min(to,cur.distance||to)+rest.reduce((t,x)=>t+x.distance,0));
 }
-let compassOn=false,turned=0;
+// On foot, the arrow and the map glide toward where the phone points on every frame, instead of jumping on each reading.
+let gliding=false,touching=false;
+const spin=(from,to)=>((to-from+540)%360+360)%360-180; // shortest way round, in degrees
+function glideWalk(){
+ if(gliding)return;
+ gliding=true;
+ let last=performance.now(),face=dot.getRotation(),lng=here.lng,lat=here.lat,cam=null,ahead=null,looked=0;
+ const step=now=>{
+  if(view!=='nav'||!onFootNow()||!here){gliding=false;return}
+  requestAnimationFrame(step);
+  const dt=Math.min(100,now-last);last=now;
+  if(compass===null&&heading===null&&now-looked>500){looked=now;ahead=bearingAhead()} // no compass: face along the route
+  const to=compass??heading??ahead??face,k=1-Math.exp(-dt/140),m=1-Math.exp(-dt/350);
+  face=(face+spin(face,to)*k+360)%360;
+  lng+=(here.lng-lng)*m;lat+=(here.lat-lat)*m;
+  dot.setRotation(face);
+  if(!follow||touching||map.isZooming()||Date.now()<settle){cam=null;return}
+  const start=map.getBearing();
+  cam??=start;
+  cam=(cam+spin(cam,face)*(1-Math.exp(-dt/90))+360)%360;
+  const c=[lng,lat],still=lastCam&&Math.abs(spin(lastCam[2],cam))<.03&&Math.hypot(c[0]-lastCam[0],c[1]-lastCam[1])<2e-7;
+  if(still)return; // standing still: nothing to redraw
+  lastCam=[c[0],c[1],cam];
+  map.easeTo({center:c,bearing:cam,offset:[wide()?(lang==='he'?-120:120):0,innerHeight*.14],duration:0});
+ };
+ let lastCam=null;
+ requestAnimationFrame(step);
+}
+for(const [e,on] of [['touchstart',true],['touchend',false],['touchcancel',false]])map.getCanvasContainer().addEventListener(e,x=>touching=on||x.touches.length>0,{passive:true});
+let compassOn=false;
 // iPhones only allow this straight after a tap, so it is called from the Start buttons.
 function askCompass(){
  if(compassOn||!window.DeviceOrientationEvent)return;
@@ -1432,9 +1462,7 @@ function askCompass(){
    if(raw===null)return;
    const to=(raw+(screen.orientation?.angle||0))%360;
    compass=compass===null?to:(compass+(((to-compass+540)%360)-180)*.25+360)%360; // smooth out the jitter
-   if(view!=='nav'||!onFootNow()||!here||Date.now()-turned<200)return;
-   turned=Date.now();heading=compass;puck();
-   if(follow&&Date.now()>settle)chase(0,220);
+   if(view==='nav'&&onFootNow())heading=compass;
   };
   addEventListener('ondeviceorientationabsolute' in window?'deviceorientationabsolute':'deviceorientation',turn);
  };
@@ -1491,7 +1519,7 @@ function locate(then){
   dot?dot.setLngLat(here):dot=marker('puck',DOT,here,{rotationAlignment:'map',pitchAlignment:'map'});
   if(first){$('mine').classList.remove('wait');if(!trip&&!dest)idle();const run=waiting;waiting=[];run.forEach(f=>f())}
   guide();puck();onPlace();
-  if(!first&&follow&&Date.now()>settle)chase();
+  if(!first&&follow&&Date.now()>settle&&!gliding)chase();
  },()=>{
   if(here)return;
   $('mine').classList.remove('wait');
