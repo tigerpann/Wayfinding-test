@@ -500,7 +500,6 @@ const THEMES={
  reef:{name:'Eilat reef',dark:true,panel:'#1f5560',field:'#2b6672',text:'#f0fdfb',muted:'#bfe0df',line:'#4b8a95',accent:'#8ff5e2',on:'#04332f',shade:'4 28 34',red:'#ff9a9a',purple:'#d9b3ff',green:'#86e0a4',onRail:'#1c1420',
   map:{land:'#2a626d',built:'#306974',water:'#174a68',park:'#2e6f62',sand:'#67785f',road:'#559099',major:'#6fa5a8',casing:'#1d525d',path:'#487f89',building:'#3a7580',label:'#effcfa',edge:'#1f5560'}}
 };
-let myColor=null; // my route's colour while my group shares a trip
 let theme=THEMES.white,choice='auto';
 const systemDark=matchMedia('(prefers-color-scheme:dark)');
 function setTheme(id,save){
@@ -595,7 +594,7 @@ function paintMap(){
  for(const id of ['red-names','new-names']){set(id,'text-color',rail);set(id,'text-halo-color',theme.map.edge)}
  for(const id of ['mates-casing','red-casing','new-casing','route-casing','ride-casing','ride-soon-casing'])set(id,'line-color',theme.panel);
  if(trip?.jams){trafficPaint();showTraffic()}
- set('walk','line-color',myColor||theme.accent);set('route','line-color',myColor||theme.accent);
+ set('walk','line-color',theme.accent);set('route','line-color',theme.accent);
 }
 
 // Map names in one language: the interface's, or the closest the map data has.
@@ -900,7 +899,7 @@ function play(legs){
  const time=1700+legs.length*350;
  const single=sources[0]==='route';
  if(single)ready.then(()=>{if(id===playing){grad(.0001);draw('route',1)}});
- function grad(p){for(const [l,c] of [['route',myColor||theme.accent],['route-casing',theme.panel]])map.setPaintProperty(l,'line-gradient',['step',['line-progress'],c,p,'rgba(0,0,0,0)'])}
+ function grad(p){for(const [l,c] of [['route',theme.accent],['route-casing',theme.panel]])map.setPaintProperty(l,'line-gradient',['step',['line-progress'],c,p,'rgba(0,0,0,0)'])}
  let shown=-1,t0;
  const tick=t=>{
   if(id!==playing)return;
@@ -1943,6 +1942,17 @@ async function keepAwake(want){
  }
  /* Everyone's icon, at the top beside the map buttons */
  const FEW=4;
+ // My own colour is always the theme's. A friend whose colour looks too much like it gets a spare one, on this phone only.
+ const rgb=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
+ const alike=(a,b)=>Math.hypot(...rgb(a).map((v,i)=>v-rgb(b)[i]))<110;
+ function tint(id){
+  if(id===uid)return theme.accent;
+  const list=others(),used=list.map(([,p])=>COLORS[p.color]),spare=COLORS.filter(c=>!used.includes(c)&&!alike(c,theme.accent));
+  for(const [who,p] of list){
+   const c=COLORS[p.color],mine_=alike(c,theme.accent)&&spare.length?spare.shift():c;
+   if(who===id)return mine_;
+  }
+ }
  let wideOpen=false,tipFor=null,tipTimer=0,shown='';
  const sharing=id=>{const a=data.at?.[id];return id===uid?!paused&&!!here:!!a&&fresh(a)};
  const said=id=>{
@@ -1961,7 +1971,7 @@ async function keepAwake(want){
  function faces(on){
   const row=$('faces');row.hidden=!on;
   if(!on){row.textContent='';shown='';wideOpen=false;closeTip();return}
-  const rest=others().sort((a,b)=>sharing(b[0])-sharing(a[0])||a[1].name.localeCompare(b[1].name)),all=[[uid,data.people[uid]],...rest];
+  const rest=others().sort((a,b)=>sharing(b[0])-sharing(a[0])||a[1].name.localeCompare(b[1].name)),all=rest; // not me: my dot and the people button already show that
   const fold=all.length>FEW+1,list=fold&&!wideOpen?all.slice(0,FEW):all;
   const key=JSON.stringify([lang,wideOpen,list.map(([id])=>id),all.length]);
   if(key!==shown){
@@ -1982,7 +1992,7 @@ async function keepAwake(want){
   for(const b of row.children){
    const p=data.people[b.dataset.id];if(!p)continue;
    const [f,cap]=b.children,at=arrives(b.dataset.id);
-   f.style.setProperty('--c',COLORS[p.color]);f.classList.toggle('on',sharing(b.dataset.id));f.textContent=[...p.name][0].toUpperCase();
+   f.style.setProperty('--c',tint(b.dataset.id));f.classList.toggle('on',sharing(b.dataset.id));f.textContent=[...p.name][0].toUpperCase();
    cap.textContent=at;cap.hidden=!at;b.setAttribute('aria-label',p.name+', '+said(b.dataset.id));
   }
   if(tipFor){if(data.people[tipFor])fillTip();else closeTip()}
@@ -2031,11 +2041,6 @@ async function keepAwake(want){
   }catch(e){}
  }
  function mates(on){
-  const color=on&&onTrip()?COLORS[data.people[uid].color]:null;
-  if(color!==myColor){
-   myColor=color;
-   if(styled){for(const l of ['walk','route'])map.setPaintProperty(l,'line-color',myColor||theme.accent);if(!rider)trafficPaint()}
-  }
   const out=[];let n=0;
   if(on&&data.trip)for(const [id,p] of others()){
    const a=data.at?.[id],by=a?.by;
@@ -2043,7 +2048,7 @@ async function keepAwake(want){
    const w=ways[id],same=w&&w.trip===data.trip.id&&w.by===by,on_=same&&w.coords&&progress(w.coords,a);
    n++;
    if((!same||(!w.coords||on_.off>60)&&Date.now()-w.asked>20000)&&!document.hidden)findWay(id,a,data.trip);
-   if(on_)out.push(geo(on_.left,{color:COLORS[p.color],side:(n%2?1:-1)*Math.ceil(n/2)}));
+   if(on_)out.push(geo(on_.left,{color:tint(id),side:(n%2?1:-1)*Math.ceil(n/2)}));
   }
   for(const id in ways)if(!on||!data.people[id])delete ways[id];
   const key=JSON.stringify(out);
@@ -2054,7 +2059,7 @@ async function keepAwake(want){
  function update(){
   const on=!!(gid&&data),n=others().length,offer=on&&data.trip;
   keepAwake(view==='nav'||on&&!paused);
-  $('friends').classList.toggle('in',on);
+  $('friends').classList.toggle('in',on&&!paused);
   $('friends').hidden=view==='nav';
   faces(on);mates(on);
   const from=offer&&data.people[data.trip.from],show_=!!(from&&data.trip.from!==uid&&!onTrip()&&seen!==data.trip.id&&view!=='nav');
@@ -2070,7 +2075,7 @@ async function keepAwake(want){
     marks[id]=marker('friend','<div class="face"></div><div class="tagname" dir="auto"></div>',[a.lng,a.lat],{anchor:'top',offset:[0,-20]});
    }
    const e=marks[id].getElement();
-   e.style.setProperty('--c',COLORS[p.color]);e.firstElementChild.classList.toggle('on',fresh(a));e.firstElementChild.textContent=[...p.name][0].toUpperCase();e.lastElementChild.textContent=p.name;
+   e.style.setProperty('--c',tint(id));e.firstElementChild.classList.toggle('on',fresh(a));e.firstElementChild.textContent=[...p.name][0].toUpperCase();e.lastElementChild.textContent=p.name;
    e.classList.toggle('stale',!fresh(a));glide(id,[a.lng,a.lat]);
   }
   for(const id in marks)if(!data?.people?.[id]){marks[id].remove();delete marks[id]}
@@ -2099,10 +2104,10 @@ async function keepAwake(want){
  function people(){
   const ul=box.querySelector('ul');if(!ul)return;
   ul.textContent='';
-  const row=(p,text,live)=>{const li=el('li'),face=el('div',[...p.name][0].toUpperCase(),'face'),x=el('span'),b=el('b',p.name);b.dir='auto';face.style.setProperty('--c',COLORS[p.color]);face.classList.toggle('on',live);x.append(b,el('small',text));li.append(face,x);ul.append(li)};
+  const row=(id,p,text,live)=>{const li=el('li'),face=el('div',[...p.name][0].toUpperCase(),'face'),x=el('span'),b=el('b',p.name);b.dir='auto';face.style.setProperty('--c',tint(id));face.classList.toggle('on',live);x.append(b,el('small',text));li.append(face,x);ul.append(li)};
   const me=data.people[uid],a=data.at?.[uid];
-  row({...me,name:me.name},t('you')+(paused?', '+t('grpNoLoc').toLowerCase():onTrip()&&mine()?', '+(arrival.fixed?t('grpArr',hour(mine())):t('grpPlan',mins(arrival.secs))):''),sharing(uid));
-  for(const [id,p] of others())row(p,status(data.at?.[id]),sharing(id));
+  row(uid,me,t('you')+(paused?', '+t('grpNoLoc').toLowerCase():onTrip()&&mine()?', '+(arrival.fixed?t('grpArr',hour(mine())):t('grpPlan',mins(arrival.secs))):''),sharing(uid));
+  for(const [id,p] of others())row(id,p,status(data.at?.[id]),sharing(id));
   box.querySelector('.alone').hidden=!!others().length;
   box.querySelector('.time').textContent=t('grpLeft',span(data.meta.expires-now()));
   box.querySelector('.more').hidden=data.meta.expires-now()>7*HOUR;
