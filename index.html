@@ -707,7 +707,8 @@ ready.then(()=>{
  line('new-casing','new',11);line('new-line','new',8);
  line('red-casing','red',11);line('red-line','red',8);
  const beside={'line-offset':['interpolate',['linear'],['zoom'],9,['*',['get','side'],3],14,['*',['get','side'],7],18,['*',['get','side'],16]]};
- line('mates-casing','mates',7.5,beside);line('mates','mates',4,{...beside,'line-color':['get','color']});
+ const grow=(thin,full)=>{const e=width(thin),k=['+',1,['*',full/thin-1,['get','main']]];return e.map((v,i)=>i>3&&i%2===0?['*',v,k]:v)};
+ line('mates-casing','mates',7.5,{...beside,'line-width':grow(7.5,12.8)});line('mates','mates',4,{...beside,'line-color':['get','color'],'line-width':grow(4,7.7)});
  line('route-casing','route',12.8);line('route','route',7.7);line('gone','gone',7.7);
  line('ride-casing','ride',16);line('ride','ride',12);
  line('ride-soon-casing','ride-soon',16);line('ride-soon','ride-soon',12);
@@ -2269,7 +2270,70 @@ async function keepAwake(want){
  }
 
  /* Friends on the shared drive: on their road, on their own line, always clearly behind me or in front of me */
- const cars={},lane={};
+ /* Who has the middle of the road where. Along each friend's route: my route comes first, then the friends in order.
+    The first one on a stretch gets the middle, the next ones go beside it. Worked out again only when a route changes. */
+ let plans={},planned='',mark=0;const stamps=new WeakMap(),stampOf=o=>{if(!stamps.has(o))stamps.set(o,++mark);return stamps.get(o)};
+ const STEP=15,NEXT=[0,1,2,-1,-2,3,-3,4,-4];
+ function planLanes(list){ // list: [id, {p,at,len}]
+  const mine=view!=='browse'&&steps.length?lineNow():null;
+  const key=(mine?stampOf(mine):0)+'|'+list.map(([id,L])=>id+stampOf(L)).join();
+  if(key===planned)return;
+  planned=key;plans={};
+  const o=(mine||list[0]?.[1])?.p[0];if(!o)return;
+  const kx=111320*Math.cos(o.lat*Math.PI/180),cells=new Map(),C=30;
+  const walk=(L,f)=>{for(let i=1,m=0;i<L.p.length;i++){
+   const a=L.p[i-1],b=L.p[i],ax=(a.lng-o.lng)*kx,ay=(a.lat-o.lat)*111320,dx=(b.lng-o.lng)*kx-ax,dy=(b.lat-o.lat)*111320-ay,len=Math.hypot(dx,dy)||1,span=L.at[i]-L.at[i-1];
+   for(;m<=L.at[i];m+=STEP){const u=span?(m-L.at[i-1])/span:0;f(ax+dx*u,ay+dy*u,dx/len,dy/len,m)}
+  }};
+  const add=(x,y,ux,uy,side)=>{const k=Math.floor(x/C)+','+Math.floor(y/C);cells.has(k)?cells.get(k).push([x,y,ux,uy,side]):cells.set(k,[[x,y,ux,uy,side]])};
+  if(mine)walk(mine,(x,y,ux,uy)=>add(x,y,ux,uy,0));
+  for(const [id,L] of list){
+   const pts=[];
+   walk(L,(x,y,ux,uy,m)=>{
+    const taken=new Set(),cx=Math.floor(x/C),cy=Math.floor(y/C);
+    for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(const [qx,qy,vx,vy,side] of cells.get((cx+i)+','+(cy+j))||[]){
+     const dot_=ux*vx+uy*vy,rx=qx-x,ry=qy-y;
+     // The same road: within 11 m sideways, next to each other, in either direction.
+     if(Math.abs(dot_)>.8&&Math.abs(rx*uy-ry*ux)<11&&Math.abs(rx*ux+ry*uy)<=STEP)taken.add(dot_>0?side:-side||0);
+    }
+    pts.push({x,y,ux,uy,m,side:NEXT.find(v=>!taken.has(v))??0});
+   });
+   // Stretches, without the short flickers at junctions
+   let runs=[];
+   for(const q of pts){const r=runs.at(-1);r&&r.side===q.side?r.to=q.m+STEP:runs.push({from:q.m,to:q.m+STEP,side:q.side})}
+   for(let i=0;runs.length>1&&i<runs.length;)if(runs[i].to-runs[i].from<60){const near=runs[i-1]||runs[i+1];if(i)near.to=runs[i].to;else near.from=runs[i].from;runs.splice(i,1);i=0}else i++;
+   runs=runs.reduce((a,r)=>{const l=a.at(-1);l&&l.side===r.side?l.to=r.to:a.push(r);return a},[]);
+   if(runs.length){runs[0].from=0;runs.at(-1).to=L.len+1}
+   plans[id]={L,runs};
+   for(const q of pts)add(q.x,q.y,q.ux,q.uy,runs.find(r=>q.m<r.to)?.side??0);
+  }
+ }
+ // Where a friend's line sits at a point of their route: 0 is the middle. It slides over between stretches.
+ const GLIDE=60;
+ function laneAt(id,m){
+  const runs=plans[id]?.runs;if(!runs?.length)return 0;
+  const i=Math.max(0,runs.findIndex(r=>m<r.to)),r=runs[i],mix=(a,b,u)=>{u=Math.max(0,Math.min(1,u));return a+(b-a)*u*u*(3-2*u)};
+  if(runs[i+1]&&r.to-m<GLIDE/2)return mix(r.side,runs[i+1].side,(m-r.to+GLIDE/2)/GLIDE);
+  if(i&&m-r.from<GLIDE/2)return mix(runs[i-1].side,r.side,(m-r.from+GLIDE/2)/GLIDE);
+  return r.side;
+ }
+ function pieces(id,L,from,color){
+  const runs=plans[id]?.runs||[{from:0,to:L.len+1,side:0}],cuts=[from];
+  runs.forEach((r,i)=>{if(i)for(let k=0;k<=20;k++)cuts.push(r.from-GLIDE/2+GLIDE*k/20)});
+  cuts.push(L.len);
+  const at=cuts.filter(m=>m>=from&&m<=L.len).sort((a,b)=>a-b),out=[],xy=m=>{const q=pointAt(L,m);return[q.lng,q.lat]};
+  let v=0;
+  for(let i=1;i<at.length;i++){
+   const a=at[i-1],b=at[i];if(b-a<.2)continue;
+   const c=[xy(a)];while(v<L.at.length&&L.at[v]<=a)v++;
+   while(v<L.at.length&&L.at[v]<b){c.push([L.p[v].lng,L.p[v].lat]);v++}
+   c.push(xy(b));
+   const side=+laneAt(id,(a+b)/2).toFixed(2);
+   out.push(geo(c,{color,side,main:Math.max(0,1-Math.abs(side))}));
+  }
+  return out;
+ }
+ const cars={};
  const goes=a=>!!(a&&onTrip()&&a.goal===data.trip.id&&a.by==='car'&&a.arr&&!a.done&&fresh(a));
  function measured(c){const p=c.map(q=>new maplibregl.LngLat(q[0],q[1])),at=[0];for(let i=1;i<p.length;i++)at.push(at[i-1]+p[i-1].distanceTo(p[i]));return{p,at,len:at.at(-1)}}
  function nearOn(L,q,go=null,was=null){
@@ -2338,7 +2402,7 @@ async function keepAwake(want){
      c.push+=(need-c.push)*ease(450);
      if(my&&Math.abs(c.push)>.5){base=linePoint(my.T,my.at+c.push);dir=dirAt(my.T,Math.max(0,my.at+c.push))}
      else{base=linePoint(c.L,c.along);dir=dirAt(c.L,c.along)}
-     base=shift(base,dir+90,(lane[id]||0)*px*mpp);
+     base=shift(base,dir+90,(c.L===c.path?laneAt(id,c.along):0)*px*mpp);
     }else{base=c.ll;dir=c.dir}
     if(moved||c.pushed!==(Math.abs(c.push)>.5)){c.gx=c.pos.lng-base.lng;c.gy=c.pos.lat-base.lat;c.on=c.L;c.pushed=Math.abs(c.push)>.5}
     c.gx*=1-ease(400);c.gy*=1-ease(400);
@@ -2361,19 +2425,23 @@ async function keepAwake(want){
   }catch(e){}
  }
  function mates(on){
-  const out=[];let n=0;
-  if(on&&data.trip)for(const [id,p] of others()){
+  const out=[],list=[];
+  if(on&&data.trip)for(const [id] of others()){
    const a=data.at?.[id],by=a?.by;
-   if(!a||a.goal!==data.trip.id||a.done||!fresh(a)||!['car','foot','bike'].includes(by)){continue}
-   const w=ways[id],same=w&&w.trip===data.trip.id&&w.by===by,car=cars[id],on_=same&&w.coords&&progress(w.coords,a);
-   if(on_&&car?.L&&car.L===car.path){const m=Math.max(0,car.along+car.push),q=pointAt(car.L,m),i=car.L.at.findIndex(v=>v>m);on_.left=[[q.lng,q.lat],...(i<0?[]:w.coords.slice(i))]}
-   n++;
-   if((!same||(!w.coords||on_.off>60)&&Date.now()-w.asked>20000)&&!document.hidden)findWay(id,a,data.trip);
-   lane[id]=(n%2?1:-1)*Math.ceil(n/2);
-   if(on_&&on_.left.length>1)out.push(geo(on_.left,{color:tint(id),side:lane[id]}));
+   if(!a||a.goal!==data.trip.id||a.done||!fresh(a)||!['car','foot','bike'].includes(by))continue;
+   const w=ways[id],same=w&&w.trip===data.trip.id&&w.by===by,car=cars[id];
+   let off=Infinity;
+   if(same&&w.coords?.length>1){
+    const L=car?.path&&car.way===w.coords?car.path:w.path&&w.from===w.coords?w.path:(w.from=w.coords,w.path=measured(w.coords));
+    const n=nearOn(L,place(a.lng,a.lat,''),car?.dir??null,w.at??null);off=n.d;w.at=n.along;
+    list.push([id,L,car&&car.L===L?Math.max(0,car.along+car.push):n.along]);
+   }
+   if((!same||(!w.coords||off>60)&&Date.now()-w.asked>20000)&&!document.hidden)findWay(id,a,data.trip);
   }
+  planLanes(list);
+  for(const [id,L,m] of list)out.push(...pieces(id,L,m,tint(id)));
   for(const id in ways)if(!on||!data.people[id])delete ways[id];
-  const key=out.map(f=>[f.properties.color,f.properties.side,f.geometry.coordinates.length,...f.geometry.coordinates[0].map(v=>v.toFixed(5))]).join('|');
+  const key=planned+out.map(f=>[f.properties.color,f.properties.side,f.geometry.coordinates.length,...f.geometry.coordinates[0].map(v=>v.toFixed(5))]).join('|');
   if(key!==drawn){drawn=key;put('mates',many(out))}
  }
 
