@@ -285,7 +285,7 @@ svg{display:block;flex:none}
 /* Markers */
 .puck{width:44px;height:44px;color:var(--accent)}
 .puck.live::before{content:"";position:absolute;inset:6px;border-radius:50%;background:var(--accent);opacity:.35;animation:ping 2.4s ease-out infinite}
-.puck svg{position:relative}.puck svg.big{position:absolute;left:-6px;top:-6px}.puck{z-index:3;pointer-events:none}.friend{transition:translate .28s var(--glide)}
+.puck svg{position:relative}.puck svg.big{position:absolute;left:-6px;top:-6px}.puck{z-index:9;pointer-events:none}
 .pin{width:40px;height:50px;color:var(--accent)}
 .pin svg{transform-origin:50% 100%;animation:plant .55s var(--spring);filter:drop-shadow(0 4px 5px rgb(var(--shade)/.35))}
 .rider{display:grid;place-items:center;width:38px;height:38px;border-radius:14px;background:var(--c);color:var(--on-c);box-shadow:0 0 0 3px var(--panel),var(--shadow);z-index:3}
@@ -2158,7 +2158,7 @@ async function keepAwake(want){
   moving=far>3&&far<1e8;lastSent=Date.now();lastSpot=here;lastKey=key;
   try{const f=await connect();await f.set(f.at(`${gid}/at/${uid}`),{...me,t:f.serverTimestamp()})}catch(e){}
  }
- onPlace=()=>{publish();tidy()};
+ onPlace=()=>publish();
 
  /* What to say about each person */
  // Keep a Hebrew name from reordering an English sentence, and the other way round.
@@ -2439,26 +2439,6 @@ async function keepAwake(want){
   const T=lineNow(),d=dirAt(c.L,along),n=nearOn(T,linePoint(c.L,along),d,rideAlong);
   return n.d<20&&Math.abs(spin(d,n.dir))<50?{T,at:n.along,gap:n.along-rideAlong}:null;
  }
- // Outside navigation, an icon that would cover my dot steps aside to the nearest free side.
- let tidying=false;
- function tidy(){if(!tidying){tidying=true;requestAnimationFrame(()=>{tidying=false;dodge()})}}
- function dodge(){
-  const me=view!=='nav'&&dot&&here?map.project(dot.getLngLat()):null,placed=[],R=15; // R: my dot and a little air
-  for(const id in marks){
-   const e=marks[id].getElement();let to='';
-   if(me){
-    const p=map.project(marks[id].getLngLat()),car=e.classList.contains('driving'),w=car?24:Math.max(23,(e.lastElementChild.offsetWidth||0)/2+2),up=car?24:23,down=car?24:Math.max(23,e.offsetHeight-18);
-    const box_={l:p.x-w,r:p.x+w,t:p.y-up,b:p.y+down},hits=(x,y,o)=>box_.l+x<o.r&&box_.r+x>o.l&&box_.t+y<o.b&&box_.b+y>o.t,mine_={l:me.x-R,r:me.x+R,t:me.y-R,b:me.y+R};
-    if(hits(0,0,mine_)){
-     const ways_=[[0,mine_.t-box_.b],[mine_.r-box_.l,0],[mine_.l-box_.r,0],[0,mine_.b-box_.t]].map(([x,y])=>[x,y,Math.hypot(x,y)]).sort((a,b)=>a[2]-b[2]);
-     const [x,y]=ways_.find(([x,y])=>!placed.some(o=>hits(x,y,o)))||ways_[0];
-     to=`${Math.round(x)}px ${Math.round(y)}px`;placed.push({l:box_.l+x,r:box_.r+x,t:box_.t+y,b:box_.b+y});
-    }
-   }
-   if(e.style.translate!==to)e.style.translate=to;
-  }
- }
- map.on('move',tidy);
  let drifting=false,lastLines=0;
  function drift(){
   if(drifting)return;
@@ -2491,7 +2471,6 @@ async function keepAwake(want){
     e.style.visibility=dir===null?'hidden':'';
     if(dir!==null){const p=map.project(c.pos),q=map.project(shift(c.pos,dir,Math.max(2,mpp*12))),to=Math.atan2(q.x-p.x,p.y-q.y)*180/Math.PI;c.face=c.face===undefined?to:c.face+spin(c.face,to)*ease(200);e.style.transform=`rotate(${c.face}deg)`}
    }
-   if(view!=='nav')tidy();
    if(x-lastLines>300){lastLines=x;mates(!!(gid&&data))}
   };
   requestAnimationFrame(step);
@@ -2561,7 +2540,6 @@ async function keepAwake(want){
    e.classList.toggle('stale',!fresh(a));{const car=steer(id,a);e.classList.toggle('driving',!!car);if(car){slides[id]=null;drift()}else glide(id,[a.lng,a.lat])}
   }
   for(const id in marks)if(!data?.people?.[id]){marks[id].remove();delete marks[id]}
-  tidy();
   if(box.open&&screen==='in'&&on)people();
  }
  // Slide a friend's marker to its new place instead of jumping.
@@ -2573,7 +2551,7 @@ async function keepAwake(want){
   const t0=performance.now();
   const step=x=>{
    if(slides[id]!==run||!marks[id])return;
-   const p=Math.min(1,(x-t0)/1200),e=p*(2-p);m.setLngLat([a.lng+(to[0]-a.lng)*e,a.lat+(to[1]-a.lat)*e]);tidy();
+   const p=Math.min(1,(x-t0)/1200),e=p*(2-p);m.setLngLat([a.lng+(to[0]-a.lng)*e,a.lat+(to[1]-a.lat)*e]);
    if(p<1)requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
