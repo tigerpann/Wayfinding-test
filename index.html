@@ -417,7 +417,7 @@ const TEXT={
   grpOffer:(n,x)=>`${n} is heading to ${x}`,grpGo:'Join trip',tog:{car:'Drive together',foot:'Walk together',bike:'Cycle together',transit:'Ride together'},grpSent:'Your group can see this trip',grpTell:'Tell them in a message',
   start:'Start',startFoot:'Start walking',startBike:'Start cycling',startHereNow:'Start from my location',now:'Now',reached:x=>`You’re at ${x}`,arrival:'arrival',left:'time left',dist:'distance',end:'End',view:v=>`Switch to ${v} view`,
   where:'Where to?',whereInfo:'Type a start and destination, or tap the map twice.',rail:'Light rail',othersSoon:'The Purple and Green lines aren’t open yet.',railSoon:'Tap a station to begin. Trips may use lines that aren’t open yet.',
-  finding:'Finding a route…',leave:(d,t)=>`${d}. Leave now, arrive ${t}.`,noRoute:'No route found',noRouteInfo:'Check your connection or try different places.',offRoute:'You’re off the route. Trying to find a new one…',
+  finding:'Finding a route…',again:'Finding a new route…',wrongWay:'Wrong way',turnBack:'Turn around',leave:(d,t)=>`${d}. Leave now, arrive ${t}.`,noRoute:'No route found',noRouteInfo:'Check your connection or try different places.',offRoute:'You’re off the route. Trying to find a new one…',
   youThere:'You’re there',walkTo:x=>`Walk to ${x}`,yourDest:'your destination',about:(d,t,r)=>`${d}, about ${t}${r?' (estimate)':''}`,board:x=>`Board at ${x}`,change:x=>`Change at ${x}`,getOff:x=>`Get off at ${x}`,toward:(n,x)=>`${n} toward ${x.join(' or ')}`,notOpen:'Not open yet',lineNotOpen:l=>`${l}, not open yet`,stops:(n,t)=>`${n} stop${n>1?'s':''}, about ${t}`,
   leaveNow:'Leave now',leaveAt:'Leave at',arriveBy:'Arrive by',time:'Date and time',
   leaveArrive:(a,b)=>`Leave at ${a}, arrive ${b}.`,notNow:'No trains right now. ',nextToo:x=>`Then ${x}`,offAt:(x,c)=>`Get off at ${x}, ${c}`,arriveAt:c=>`You’re there, ${c}`,
@@ -441,7 +441,7 @@ const TEXT={
   grpOffer:(n,x)=>`${n} בדרך אל ${x}`,grpGo:'הצטרפות לנסיעה',tog:{car:'נוסעים ביחד',foot:'הולכים ביחד',bike:'רוכבים ביחד',transit:'ברכבת ביחד'},grpSent:'הקבוצה רואה את הנסיעה הזו',grpTell:'לספר להם בהודעה',
   start:'יוצאים לדרך',startFoot:'מתחילים ללכת',startBike:'מתחילים לרכוב',startHereNow:'יציאה מהמיקום שלי',now:'עכשיו',reached:x=>`הגעתם אל ${x}`,arrival:'הגעה',left:'זמן שנותר',dist:'מרחק',end:'סיום',view:v=>`מעבר לתצוגת ${v}`,
   where:'לאן נוסעים?',whereInfo:'הקלידו מוצא ויעד, או הקישו פעמיים על המפה.',rail:'הרכבת הקלה',othersSoon:'הקו הסגול והקו הירוק עדיין לא נפתחו.',railSoon:'הקישו על תחנה כדי להתחיל. ייתכן שהמסלול ישתמש בקווים שטרם נפתחו.',
-  finding:'מחפשים מסלול…',leave:(d,t)=>`${d}. ביציאה עכשיו תגיעו ב־${t}.`,noRoute:'לא נמצא מסלול',noRouteInfo:'בדקו את החיבור לאינטרנט או נסו מקומות אחרים.',offRoute:'סטיתם מהמסלול. מחפשים מסלול חדש…',
+  finding:'מחפשים מסלול…',again:'מחפשים מסלול חדש…',wrongWay:'כיוון הפוך',turnBack:'הסתובבו לאחור',leave:(d,t)=>`${d}. ביציאה עכשיו תגיעו ב־${t}.`,noRoute:'לא נמצא מסלול',noRouteInfo:'בדקו את החיבור לאינטרנט או נסו מקומות אחרים.',offRoute:'סטיתם מהמסלול. מחפשים מסלול חדש…',
   youThere:'הגעתם',walkTo:x=>`הליכה אל ${x}`,yourDest:'היעד',about:(d,t,r)=>`${d}, כ־${t}${r?' (הערכה)':''}`,board:x=>`עלייה בתחנת ${x}`,change:x=>`החלפה בתחנת ${x}`,getOff:x=>`ירידה בתחנת ${x}`,toward:(n,x)=>`${n} לכיוון ${x.join(' או ')}`,notOpen:'טרם נפתח',lineNotOpen:l=>`${l}, טרם נפתח`,stops:(n,t)=>`${n===1?'תחנה אחת':n+' תחנות'}, כ־${t}`,
   leaveNow:'יציאה עכשיו',leaveAt:'יציאה בשעה',arriveBy:'הגעה עד',time:'תאריך ושעה',
   leaveArrive:(a,b)=>`יציאה ב־${a}, הגעה ב־${b}.`,notNow:'אין רכבות כרגע. ',nextToo:x=>`אחר כך ${x}`,offAt:(x,c)=>`ירידה בתחנת ${x}, ${c}`,arriveAt:c=>`הגעתם, ${c}`,
@@ -547,6 +547,7 @@ function sign(m){
  return mod.includes('left')?`<g transform="matrix(-1 0 0 1 48 0)">${ARROWS[shape]}</g>`:ARROWS[shape];
 }
 const DOT='<svg width="44" height="44" viewBox="0 0 44 44"><circle cx="22" cy="22" r="10" fill="currentColor" stroke="var(--panel)" stroke-width="4"/></svg>';
+const NAV_ROAD='<svg width="44" height="44" viewBox="0 0 50 50"><circle cx="25" cy="25" r="24" fill="var(--panel)" stroke="var(--line)"/><path d="M25 9l11 27-11-5.5-11 5.500z" fill="currentColor"/></svg>';
 const NAV='<svg width="44" height="44" viewBox="0 0 44 44"><path d="M22 4l14 34-14-7-14 7z" fill="currentColor" stroke="var(--panel)" stroke-width="3" stroke-linejoin="round"/></svg>';
 const PIN='<svg width="40" height="50" viewBox="0 0 40 50"><path d="M20 48C14 37 4 30 4 19a16 16 0 0 1 32 0c0 11-10 18-16 29z" fill="currentColor" stroke="var(--panel)" stroke-width="3"/><circle cx="20" cy="19" r="5.5" fill="var(--panel)"/></svg>';
 
@@ -835,9 +836,9 @@ function show(v){
 }
 function puck(){
  const el=dot.getElement(),nav=view==='nav';
- if(el.dataset.nav!==String(nav)){el.dataset.nav=nav;el.innerHTML=nav?NAV:DOT;el.classList.toggle('live',!nav)}
- if(nav&&onFootNow()){glideWalk();return}
- dot.setRotation(nav?heading??bearingAhead()??0:0);
+ if(el.dataset.nav!==String(nav)){el.dataset.nav=nav;el.innerHTML=nav?onFootNow()?NAV:NAV_ROAD:DOT;el.classList.toggle('live',!nav)}
+ if(nav){onFootNow()?glideWalk():glideRide();return}
+ dot.setLngLat(here);dot.setRotation(0);
 }
 function setFollow(on){follow=on;$('me').setAttribute('aria-pressed',on&&!!here)}
 const idle=()=>mode()==='transit'?say(t('rail'),$('future').checked?t('railSoon'):lineStatus()+' '+t('othersSoon')):say(t('where'),t('whereInfo'));
@@ -982,13 +983,16 @@ function clearColor(){
  return hi-lo>40&&hi===r?(theme.dark?'#4fce8d':'#1f9d62'):theme.accent;
 }
 const JAM=()=>({low:clearColor(),unknown:clearColor(),moderate:'#f2a516',heavy:'#e2502f',severe:'#8e1329'});
-async function liveRoute(a,b){
+async function liveRoute(a,b,plain){
+ const way=plain?null:carWay();
  const u=new URLSearchParams({access_token:liveKey,geometries:'geojson',overview:'full',steps:'true',annotations:'congestion',language:lang});
+ // Carry on in the direction of travel, and don't ask for a turn that is too close to make at this speed.
+ if(way!==null){u.set('bearings',way+',60;0,180');if(travel.speed>4)u.set('avoid_maneuver_radius',Math.round(Math.min(200,travel.speed*4)))}
  const slow=new Promise((_,no)=>setTimeout(()=>no(new Error('slow')),7000));
  const r=await Promise.race([fetch(`https://api.mapbox.com/directions/v5/mapbox/driving-traffic/${a.lng},${a.lat};${b.lng},${b.lat}?${u}`),slow]);
  if(r.status===401||r.status===403){liveNote='keyRefused';throw 0}
  const d=await r.json();
- if(d.code!=='Ok')throw 0;
+ if(d.code!=='Ok'){if(way!==null)return liveRoute(a,b,true);throw 0}
  const best=d.routes[0],c=best.geometry.coordinates,levels=best.legs.flatMap(l=>l.annotation?.congestion||[]);
  best.live=true;
  // Turn the congestion of each little piece into stretches along the whole route.
@@ -1001,9 +1005,13 @@ async function liveRoute(a,b){
 async function streetRoute(by,a,b){
  liveNote='';
  if(by==='car'&&liveKey)try{return await liveRoute(a,b)}catch(e){liveNote=liveNote||'liveDown'}
- const p=ll=>ll.lng+','+ll.lat;
- const r=await fetch(`https://routing.openstreetmap.de/routed-${by}/route/v1/driving/${p(a)};${p(b)}?steps=true&overview=full&geometries=geojson`);
- const d=await r.json();
+ const p=ll=>ll.lng+','+ll.lat,url=`https://routing.openstreetmap.de/routed-${by}/route/v1/driving/${p(a)};${p(b)}?steps=true&overview=full&geometries=geojson`;
+ const way=by==='car'?carWay():null;
+ if(way!==null)try{
+  const d=await(await fetch(url+`&bearings=${way},60;0,180`)).json();
+  if(d.code==='Ok'&&!(d.waypoints?.[0]?.distance>60))return d.routes[0];
+ }catch(e){}
+ const d=await(await fetch(url)).json();
  if(d.code!=='Ok')throw 0;
  return d.routes[0];
 }
@@ -1403,41 +1411,111 @@ function choose(end,point){
 }
 
 /* ---------- Live guidance ---------- */
-function off(a,b){
- const k=111320,c=Math.cos(here.lat*Math.PI/180);
- const ax=(a.lng-here.lng)*k*c,ay=(a.lat-here.lat)*k,dx=(b.lng-a.lng)*k*c,dy=(b.lat-a.lat)*k;
- const t=Math.max(0,Math.min(1,-(ax*dx+ay*dy)/(dx*dx+dy*dy||1)));
- return Math.hypot(ax+t*dx,ay+t*dy);
+// Which way I'm really moving, and how fast. On foot this is not where the phone points.
+const travel={dir:null,speed:0,t:0,hop:0,trail:[],known:0};
+const toward=(a,b)=>(Math.atan2((b.lng-a.lng)*Math.cos(a.lat*Math.PI/180),b.lat-a.lat)*180/Math.PI+360)%360;
+function sense(coords){
+ const now=Date.now(),wheels=!onFootNow(),prev=travel.trail.at(-1);
+ travel.hop=prev?here.distanceTo(prev.ll):0;
+ const gap=prev?(now-prev.t)/1000:0;
+ travel.speed=Number.isFinite(coords.speed)&&coords.speed!==null?coords.speed:gap>.2&&gap<10?Math.min(45,travel.hop/gap):0;
+ travel.trail.push({ll:here,t:now});
+ while(travel.trail.length>40||now-travel.trail[0].t>30000)travel.trail.shift();
+ let dir=null;
+ if(wheels&&Number.isFinite(coords.heading)&&coords.heading!==null&&travel.speed>2.5)dir=coords.heading;
+ else{
+  const far=Math.max(10,Math.min(accuracy*.7,25));
+  for(let i=travel.trail.length-2;i>=0&&dir===null;i--)if(here.distanceTo(travel.trail[i].ll)>=far)dir=toward(travel.trail[i].ll,here);
+ }
+ // A car that stops still points the same way; a person can turn on the spot.
+ if(dir!==null){travel.dir=dir;travel.known=now}else if(now-travel.known>(wheels?90000:6000))travel.dir=null;
+ travel.t=now;
 }
-function nearest(){
- let i=0,min=Infinity,seg=null;
- steps.forEach((s,n)=>s.pts.slice(1).forEach((b,k)=>{const d=off(s.pts[k],b);if(d<min){min=d;i=n;seg=[s.pts[k],b]}}));
- return{i,min,seg};
+const carWay=()=>view==='nav'&&!onFootNow()&&mode()==='car'&&travel.dir!==null?Math.round(travel.dir)%360:null;
+
+// The route as one line measured in metres, and how far along it I am.
+let track=null;
+function lineNow(){
+ if(track?.steps===steps)return track;
+ const p=[],at=[],step=[],ends=[];let m=0;
+ steps.forEach((s,i)=>{
+  for(const q of s.pts){const prev=p.at(-1),d=prev?prev.distanceTo(q):0;if(prev&&d<.05)continue;if(prev){m+=d;step.push(i)}p.push(q);at.push(m)}
+  ends[i]=m;
+ });
+ return track={steps,p,at,step,ends,len:m,along:0,m:null,wrong:0,away:0,on:false,from:here};
 }
+function match(T){
+ const k=111320,c=Math.cos(here.lat*Math.PI/180);let best=null;
+ for(let j=0;j<T.step.length;j++){
+  const a=T.p[j],b=T.p[j+1],ax=(a.lng-here.lng)*k*c,ay=(a.lat-here.lat)*k,dx=(b.lng-a.lng)*k*c,dy=(b.lat-a.lat)*k;
+  const u=Math.max(0,Math.min(1,-(ax*dx+ay*dy)/(dx*dx+dy*dy||1))),d=Math.hypot(ax+u*dx,ay+u*dy);
+  if(best&&d>best.cost)continue;
+  const along=T.at[j]+u*(T.at[j+1]-T.at[j]),dir=(Math.atan2(dx,dy)*180/Math.PI+360)%360;
+  // Where a route passes the same place twice, prefer the part I'm up to and the side going my way.
+  const cost=d+Math.min(40,Math.abs(along-T.along)/20)+(travel.dir!==null&&Math.abs(spin(travel.dir,dir))>100?15:0);
+  if(!best||cost<best.cost)best={cost,d,along,dir,i:T.step[j]};
+ }
+ return best;
+}
+function pointAt(T,m){
+ m=Math.max(0,Math.min(T.len,m));
+ let lo=0,hi=T.at.length-1;while(hi-lo>1){const x=lo+hi>>1;T.at[x]<=m?lo=x:hi=x}
+ const a=T.p[lo],b=T.p[hi]||a,u=(m-T.at[lo])/((T.at[hi]-T.at[lo])||1);
+ return new maplibregl.LngLat(a.lng+(b.lng-a.lng)*u,a.lat+(b.lat-a.lat)*u);
+}
+// Looks a little ahead, so corners turn smoothly.
+const dirAt=(T,m)=>{m=Math.min(m,T.len-1);return toward(pointAt(T,m-4),pointAt(T,m+12))};
 function bearingAhead(){
- const {seg}=steps.length&&here?nearest():{};
- if(!seg)return null;
- const [a,b]=seg,c=Math.cos(a.lat*Math.PI/180);
- return Math.atan2((b.lng-a.lng)*c,b.lat-a.lat)*180/Math.PI;
+ if(!steps.length||!here)return null;
+ const T=lineNow(),m=T.m||match(T);
+ return m&&T.len>1?dirAt(T,m.along):null;
+}
+let rerouting=null,misses=0;
+async function reroute(show){
+ const old=rerouting=steps;
+ if(show)$('act').textContent=t('again');
+ await route(false);
+ if(rerouting===old)rerouting=null;
+ if(steps===old){misses++;if(view==='nav'&&steps.length)guide()}else misses=0;
+}
+// Runs on every new GPS point: am I still on the route, and going the right way?
+function check(T){
+ const foot=onFootNow(),car=!foot&&mode()==='car',m=T.m=match(T);
+ if(!m)return;
+ const turn=travel.dir===null?0:Math.abs(spin(travel.dir,m.dir));
+ const limit=foot?Math.max(35,Math.min(accuracy*1.5,60)):Math.max(30,Math.min(accuracy*1.2,60));
+ const lost=m.d>limit||!foot&&m.d>Math.max(20,accuracy)&&turn>40;
+ T.away=lost?T.away+1:0;
+ if(!lost&&turn>120)T.wrong+=travel.hop;else if(turn<70)T.wrong=0;
+ T.on=!lost&&T.wrong<15;
+ if(!lost)T.along=m.along;
+ // Poor GPS, as in a tunnel, says nothing about leaving the route.
+ if(accuracy>100||rerouting===steps&&Date.now()-last<15000)return;
+ const wait=Math.min(30000,(car?4000:8000)*2**misses);
+ if((T.away>=2||T.wrong>(car?35:70))&&(!T.from||here.distanceTo(T.from)>25)&&Date.now()-last>wait)reroute(true);
+ else if(trip?.live&&Date.now()-last>REFRESH)reroute(false);
 }
 function guide(){
  if(view!=='nav'||!steps.length||!here)return;
- const foot=onFootNow(),goal=walkTo||dest;
- if(here.distanceTo(goal)<(foot?Math.max(15,Math.min(accuracy,30)):30)){
+ const foot=onFootNow(),goal=walkTo||dest,T=lineNow();
+ check(T);
+ const m=T.m;
+ if(!m)return;
+ // The place itself, or the end of the road to it when the place is set back from the road.
+ if(here.distanceTo(goal)<(foot?Math.max(15,Math.min(accuracy,30)):30)||!T.away&&m.d<30&&T.len>60&&T.len-m.along<(foot?12:25)){
   const name=named(goal.names);
   if(navigator.vibrate)navigator.vibrate(200);
   const compared=endSession();
   if(walkTo){backToTrip().then(()=>{if(view!=='preview')return;const x=t('reached',name)+'. '+(compared?compared+' ':'')+$('info').textContent;$('info').textContent=$('spoken').textContent=x;fitSheet()});return}
   clearTrip();say(t('arrived'),name+(compared?'. '+compared:''));return;
  }
- const {i,min}=nearest();
- if(min>(foot?Math.max(35,Math.min(accuracy*1.5,60)):60)&&Date.now()-last>10000||steps.length&&trip?.live&&Date.now()-last>REFRESH)route(false);
- const s=steps[i+1]||steps[i],to=here.distanceTo(s.at),act=instruction(s);
- $('dist').textContent=foot&&to<12?t('now'):fmt(to);
- if($('act').textContent!==act){
+ const i=m.i;
+ const s=steps[i+1]||steps[i],to=T.away?here.distanceTo(s.at):Math.max(0,T.ends[i]-m.along),back=T.wrong>25&&mode()!=='car',act=back?t('turnBack'):instruction(s);
+ if(rerouting!==steps||back)$('dist').textContent=back?t('wrongWay'):foot&&to<12?t('now'):fmt(to);
+ if($('act').textContent!==act&&(back||rerouting!==steps||$('act').textContent!==t('again'))){
   $('act').textContent=act;
-  const a=$('arrow');a.innerHTML=sign(s.maneuver);a.classList.remove('new');void a.getBoundingClientRect();a.classList.add('new');
-  $('spoken').textContent=t('spoken',fmt(to),act);
+  const a=$('arrow');a.innerHTML=back?ARROWS.uturn:sign(s.maneuver);a.classList.remove('new');void a.getBoundingClientRect();a.classList.add('new');
+  $('spoken').textContent=back?t('wrongWay')+'. '+act:t('spoken',fmt(to),act);
  }
  const cur=steps[i],part=cur.distance?Math.min(1,to/cur.distance):0,rest=steps.slice(i+1);
  const time=cur.duration*part+rest.reduce((t,x)=>t+x.duration,0);
@@ -1471,6 +1549,50 @@ function glideWalk(){
   map.easeTo({center:c,bearing:cam,offset:[wide()?(lang==='he'?-120:120):0,innerHeight*.14],duration:0});
  };
  let lastCam=null;
+ requestAnimationFrame(step);
+}
+// On wheels, the arrow sits on the route and faces along it, whatever way the phone is turned. It moves on every
+// frame at the current speed, so it doesn't wait for the next GPS point. Off the route it shows the real place.
+let riding=false,want=null;
+const onWheels=()=>view==='nav'&&!onFootNow()&&!!here;
+function glideRide(){
+ if(riding)return;
+ riding=true;
+ const start=dot.getLngLat();
+ let last=performance.now(),T=null,was=null,along=0,raw=here,pos=start,gapX=0,gapY=0,face=null,cam=null,camX=0,camY=0,drawn=null;
+ const step=now=>{
+  if(!onWheels()){riding=false;want=null;return}
+  requestAnimationFrame(step);
+  const dt=Math.min(100,now-last),ease=ms=>calm.matches?1:1-Math.exp(-dt/ms);last=now;
+  const L=lineNow(),on=L.on&&!!L.m,since=(Date.now()-travel.t)/1000,moved=L!==T||on!==was;
+  let base,to;
+  if(on){
+   const goal=Math.min(L.len,L.m.along+(travel.speed>1?travel.speed*(Math.min(1.5,since)+.35):0));
+   if(moved)along=L.m.along;
+   else if(goal>along||along-goal>25)along+=(goal-along)*ease(350); // never creep backwards when braking
+   base=pointAt(L,along);to=dirAt(L,along);
+  }else{
+   raw=was===false?new maplibregl.LngLat(raw.lng+(here.lng-raw.lng)*ease(350),raw.lat+(here.lat-raw.lat)*ease(350)):here;
+   base=raw;to=travel.dir??face??bearingAhead()??0;
+  }
+  if(moved){gapX=pos.lng-base.lng;gapY=pos.lat-base.lat} // slide over instead of jumping
+  T=L;was=on;gapX*=1-ease(300);gapY*=1-ease(300);
+  pos=new maplibregl.LngLat(base.lng+gapX,base.lat+gapY);
+  face=face===null?to:(face+spin(face,to)*ease(200)+360)%360;
+  dot.setLngLat(pos);dot.setRotation(face);
+  if(!follow||touching||!want&&map.isZooming()){cam=null;return}
+  const offset=[wide()?(lang==='he'?-120:120):0,innerHeight*.14];
+  if(cam===null){const c=map.unproject([innerWidth/2+offset[0],innerHeight/2+offset[1]]);cam=map.getBearing();camX=c.lng-pos.lng;camY=c.lat-pos.lat;drawn=null}
+  camX*=1-ease(280);camY*=1-ease(280);cam=(cam+spin(cam,face)*ease(280)+360)%360;
+  const view_={center:[pos.lng+camX,pos.lat+camY],bearing:cam,offset,duration:0};
+  if(want){
+   const z=map.getZoom(),p=map.getPitch(),e=ease(320);
+   if(Math.abs(want.zoom-z)<.01&&Math.abs(want.pitch-p)<.2)want=null;else{view_.zoom=z+(want.zoom-z)*e;view_.pitch=p+(want.pitch-p)*e}
+  }
+  const [x,y]=view_.center;
+  if(!want&&drawn&&Math.hypot(x-drawn[0],y-drawn[1])<2e-7&&Math.abs(spin(cam,drawn[2]))<.03)return; // standing still
+  drawn=[x,y,cam];map.easeTo(view_);
+ };
  requestAnimationFrame(step);
 }
 for(const [e,on] of [['touchstart',true],['touchend',false],['touchcancel',false]])map.getCanvasContainer().addEventListener(e,x=>touching=on||x.touches.length>0,{passive:true});
@@ -1517,6 +1639,7 @@ function walkLeg(point){
 function backToTrip(){dropRoute();return route(true)}
 function chase(zoom,quick){
  const nav=view==='nav';
+ if(onWheels()){if(zoom)want={zoom,pitch:60};return} // glideRide moves the map
  map.easeTo({center:here,bearing:heading??(nav?bearingAhead():null)??map.getBearing(),offset:nav?[wide()?(lang==='he'?-120:120):0,innerHeight*.14]:[0,0],duration:zoom?1200:quick||900,...(zoom?{zoom,pitch:onFootNow()?45:60}:{})});
  if(zoom)settle=Date.now()+1300;
 }
@@ -1539,10 +1662,11 @@ function locate(then){
   here=new maplibregl.LngLat(x,y);
   accuracy=pos.coords.accuracy||20;
   heading=view==='nav'&&onFootNow()&&compass!==null?compass:Number.isFinite(pos.coords.heading)?pos.coords.heading:null;
-  dot?dot.setLngLat(here):dot=marker('puck',DOT,here,{rotationAlignment:'map',pitchAlignment:'map'});
+  sense(pos.coords);
+  dot?riding||dot.setLngLat(here):dot=marker('puck',DOT,here,{rotationAlignment:'map',pitchAlignment:'map'});
   if(first){$('mine').classList.remove('wait');if(!trip&&!dest)idle();const run=waiting;waiting=[];run.forEach(f=>f())}
   guide();puck();onPlace();
-  if(!first&&follow&&Date.now()>settle&&!gliding)chase();
+  if(!first&&follow&&Date.now()>settle&&!gliding&&!riding)chase();
  },()=>{
   if(here)return;
   $('mine').classList.remove('wait');
