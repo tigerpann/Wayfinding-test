@@ -1632,9 +1632,9 @@ function glideRide(){
   const R=lineNow(),drive=mode()==='car',L=R.on&&R.m?R:road||R,on=drive&&(L===road||R.on&&!!R.m),since=(Date.now()-travel.t)/1000,moved=L!==T||on!==was;
   let base,to;
   if(on){
-   const goal=Math.min(L.len,L.m.along+(travel.speed>1?travel.speed*(Math.min(1.5,since)+.35):0));
+   const still=travel.speed<=1||since>3,goal=Math.min(L.len,L.m.along+(still?0:travel.speed*(Math.min(1.5,since)+.35)));
    if(moved)along=L.m.along;
-   else if(goal>along||along-goal>25)along+=(goal-along)*ease(350); // never creep backwards when braking
+   else if(still||goal>along||along-goal>25)along+=(goal-along)*ease(still?700:350); // never creep backwards when braking
    base=pointAt(L,along);to=dirAt(L,along);
   }else{
    raw=was===false?new maplibregl.LngLat(raw.lng+(here.lng-raw.lng)*ease(350),raw.lat+(here.lat-raw.lat)*ease(350)):here;
@@ -2095,6 +2095,7 @@ async function keepAwake(want){
  /* Sending my own place: sooner when moving, rarely when still */
  const goal=()=>data?.trip&&place(data.trip.lng,data.trip.lat,data.trip.label);
  const onTrip=()=>!!(data?.trip&&dest&&dest.distanceTo(goal())<30);
+ let moving=false; // was I moving when I last sent my place?
  async function publish(force){
   if(!gid||!data||paused||!here||document.hidden)return;
   const since=Date.now()-lastSent,far=lastSpot?here.distanceTo(lastSpot):1e9,g=goal();
@@ -2106,8 +2107,9 @@ async function keepAwake(want){
   }
   const key=[me.goal,me.done,me.by,me.arr&&Math.round(me.arr/6e4),me.secs].join();
   const close=view==='nav'&&me.arr&&others().some(([id])=>{const a=data.at?.[id];return goes(a)&&here.distanceTo(place(a.lng,a.lat,''))<200});
-  if(!force&&!(key!==lastKey&&since>3000)&&!(far>(close?2:8)&&since>(close?900:view==='nav'?4000:7000))&&since<30000)return;
-  lastSent=Date.now();lastSpot=here;lastKey=key;
+  const settle_=!!me.arr&&moving&&far<=3&&since>(close?1500:4000);
+  if(!force&&!settle_&&!(key!==lastKey&&since>3000)&&!(far>(close?2:8)&&since>(close?900:view==='nav'?4000:7000))&&since<30000)return;
+  moving=far>3&&far<1e8;lastSent=Date.now();lastSpot=here;lastKey=key;
   try{const f=await connect();await f.set(f.at(`${gid}/at/${uid}`),{...me,t:f.serverTimestamp()})}catch(e){}
  }
  onPlace=()=>publish();
@@ -2287,7 +2289,7 @@ async function keepAwake(want){
   if(!c)c=cars[id]={ll:at,t:a.t,speed:0,dir:null,L:null,on:null,along:0,pos:marks[id].getLngLat(),gx:0,gy:0,order:0,votes:0,push:0,box:{ll:null,t:0,list:[]}};
   else if(isNew){
    const hop=c.ll.distanceTo(at),gap=(a.t-c.t)/1000;
-   if(gap>.3)c.speed=gap<40?c.speed*.35+Math.min(45,hop/gap)*.65:0;
+   if(hop<3)c.speed=0;else if(gap>.3)c.speed=gap<40?c.speed*.35+Math.min(45,hop/gap)*.65:0;
    if(hop>6)c.dir=toward(c.ll,at);
    c.ll=at;c.t=a.t;
   }
@@ -2303,7 +2305,7 @@ async function keepAwake(want){
   else if(isNew){if(Math.sign(my.gap)!==c.order&&Math.abs(my.gap)>15){if(++c.votes>1){c.order=-c.order;c.votes=0}}else c.votes=0}
   return c;
  }
- const lag=c=>Math.max(0,Math.min(5,(now()-c.t)/1000));
+ const lag=c=>{const x=(now()-c.t)/1000;return x>7?0:Math.max(0,Math.min(5,x))};
  // How far ahead of me a friend is, when we're on the same road going the same way.
  function beside(c,along){
   if(!c.L||rideAlong===null||view!=='nav')return null;
@@ -2324,10 +2326,10 @@ async function keepAwake(want){
    for(const id of ids){
     const c=cars[id],moved=c.on!==c.L;let base,dir;
     if(c.L){
-     const goal=Math.min(c.L.len,c.at+c.speed*lag(c));
-     if(moved)c.along=goal;else if(goal>c.along||c.along-goal>30)c.along+=(goal-c.along)*ease(500);
+     const still=c.speed<1||lag(c)===0,goal=Math.min(c.L.len,c.at+c.speed*lag(c));
+     if(moved)c.along=goal;else if(still||goal>c.along||c.along-goal>30)c.along+=(goal-c.along)*ease(still?800:500);
      const my=beside(c,c.along);let need=0;
-     if(my&&c.order){const room=mpp*56/Math.max(.4,Math.cos(map.getPitch()*Math.PI/180));need=c.order>0?Math.max(0,room-my.gap):Math.min(0,-room-my.gap)}
+     if(my&&c.order){const room=Math.min(40,mpp*56/Math.max(.4,Math.cos(map.getPitch()*Math.PI/180)))*Math.max(0,Math.min(1,(z-15.5)/1));need=c.order>0?Math.max(0,room-my.gap):Math.min(0,-room-my.gap)}
      c.push+=(need-c.push)*ease(450);
      if(my&&Math.abs(c.push)>.5){base=linePoint(my.T,my.at+c.push);dir=dirAt(my.T,Math.max(0,my.at+c.push))}
      else{base=linePoint(c.L,c.along);dir=dirAt(c.L,c.along)}
@@ -2512,6 +2514,7 @@ async function keepAwake(want){
   if(now()>data.meta.expires+2000){const id=gid;gone(t('grpEnded'));connect().then(f=>f.remove(f.at(id))).catch(()=>{});return}
   update();publish();
  },5000);
+ setInterval(()=>{if(gid&&data&&moving&&view==='nav')publish()},1500);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden){update();publish(true)}});
  redrawGroup=()=>{update();if(box.open)draw()};
  let old=null;try{old=JSON.parse(localStorage.getItem('group'))}catch(e){}
