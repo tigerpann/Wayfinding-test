@@ -126,10 +126,12 @@ svg{display:block;flex:none}
 #tip:not([hidden])~#offer{display:none}
 #offer{display:flex;flex-direction:column;gap:10px;padding:14px 16px;border-radius:22px;font-weight:550;animation:drop .4s var(--spring)}
 #offer div{display:flex;gap:8px}
-#offer button,#group button,#together{min-height:46px;padding:0 16px;border-radius:15px;background:var(--field);font-weight:550}
+#group button,#setoff{min-height:46px;padding:0 16px;border-radius:15px;background:var(--field);font-weight:550}
 #offer button{flex:1}
-#offer #offerYes,#group .go{background:var(--accent);color:var(--on)}
-#together{width:100%;margin-top:8px}#together:disabled{color:var(--muted);cursor:default}
+#group .go{background:var(--accent);color:var(--on)}
+#setoff{width:100%;margin-top:8px;min-height:50px}#setoff.on{background:var(--field);color:var(--text)}
+#tip:has(#tipToo:not([hidden])){flex-wrap:wrap;gap:10px;width:min(340px,100%);padding:12px 12px 12px}#tip:has(#tipToo:not([hidden])) span{flex:1 1 100%;padding:0 4px}#tip:has(#tipToo:not([hidden])) button{flex:1}#tip:has(#tipToo:not([hidden])) #tipGo{background:var(--field);color:var(--text)}
+#group .switch{display:flex;align-items:center;gap:12px;margin:4px 0 14px;cursor:pointer}#group .switch span{flex:1}#group .switch b,#group .switch small{display:block}#group .switch small{font-weight:400}#group .switch b{font-weight:550}#group .switch small{color:var(--muted);font-size:.9375rem}#group .switch input{appearance:none;flex:none;width:50px;height:30px;border-radius:15px;background:var(--line);position:relative;transition:background .2s;cursor:pointer;margin:0}#group .switch input::after{content:'';position:absolute;top:3px;inset-inline-start:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:inset-inline-start .2s var(--glide)}#group .switch input:checked{background:var(--accent)}#group .switch input:checked::after{inset-inline-start:23px}
 #tell{display:block;min-height:40px;margin:2px auto 0;padding:0 12px;color:var(--accent);font-weight:550}
 #group{width:min(420px,calc(100vw - 24px));max-height:calc(100dvh - 32px);margin:auto;padding:22px;overflow:auto;border:0;border-radius:26px;color:var(--text)}
 #group:focus{outline:none}
@@ -353,8 +355,7 @@ svg{display:block;flex:none}
  </section>
  <div id="crew">
   <div id="faces" role="group" data-l="grp" hidden></div>
-  <div class="card" id="tip" role="status" hidden><span><b id="tipName" dir="auto"></b><small id="tipText"></small></span><button type="button" id="tipGo" data-t="grpPlanTo"></button></div>
-  <div class="card" id="offer" role="status" hidden><span id="offerText"></span><div><button type="button" id="offerYes" data-t="grpGo"></button><button type="button" id="offerNo" data-t="grpNo"></button></div></div>
+  <div class="card" id="tip" role="status" hidden><span><b id="tipName" dir="auto"></b><small id="tipText"></small></span><button type="button" id="tipGo" data-t="grpPlanTo"></button><button type="button" id="tipToo" data-t="grpToo" hidden></button></div>
  </div>
  <div class="tools">
   <button type="button" class="card" id="compass" data-l="north" hidden><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M15 3l5 12H10z" fill="var(--red)"/><path d="M15 27l5-12H10z" fill="var(--muted)"/></svg></button>
@@ -384,8 +385,7 @@ svg{display:block;flex:none}
     <div id="when" hidden><select id="whenType"><option value="now" data-t="leaveNow"></option><option value="leave" data-t="leaveAt"></option><option value="arrive" data-t="arriveBy"></option></select><input type="datetime-local" id="whenTime" data-l="time" hidden></div>
     <label id="soon" hidden><input type="checkbox" id="future" role="switch"> <span data-t="future"></span></label>
     <button type="button" class="big" id="start" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 20-8-4.500L4 22z"/></svg><span id="startText"></span></button>
-    <button type="button" class="big" id="together" hidden></button>
-    <button type="button" id="tell" data-t="grpTell" hidden></button>
+    <button type="button" class="big" id="setoff" hidden></button>
     <div id="legend" hidden></div>
     <details id="traffic" hidden><summary id="trafficTitle"></summary><div id="trafficText"></div></details>
     <details id="stats" hidden><summary data-t="statsTitle"></summary><div id="statsText"></div></details>
@@ -412,7 +412,7 @@ const wide=()=>innerWidth>=700;
 
 /* ---------- Words ---------- */
 const TEXT={
- en:{plan:'Plan a trip',from:'Starting point',to:'Destination',mine:'Use my location',swap:'Swap start and destination',hints:'Suggestions',go:'Get directions',clear:'Clear',edit:'Edit trip',turn:'Next turn',north:'Point map north',look:'Theme and language',lang:'Language',theme:'Theme',zin:'Zoom in',zout:'Zoom out',center:'Center on me',trip:'Trip',grab:'Expand or collapse details',steps:'Directions',by:'Travel by',car:'Drive',foot:'Walk',bike:'Cycle',transit:'Train',future:'Include future lines (not open yet)',grp:'Go together',grpNew:'New group',grpIntro:'Everyone who joins sees each other live on the map. The group closes by itself.',grpName:'Your name',grpHours:'Close the group after',hrs:n=>n===1?'1 hour':n+' hours',grpCreate:'Create and share my location',grpJoinT:'Join the group?',grpJoinInfo:x=>`Everyone in it will see your name and live location until ${x}, or until you leave.`,grpJoin:'Join and share my location',grpNo:'Not now',grpClose:'Close',
+ en:{plan:'Plan a trip',from:'Starting point',to:'Destination',mine:'Use my location',swap:'Swap start and destination',hints:'Suggestions',go:'Get directions',clear:'Clear',edit:'Edit trip',turn:'Next turn',north:'Point map north',look:'Theme and language',lang:'Language',theme:'Theme',zin:'Zoom in',zout:'Zoom out',center:'Center on me',trip:'Trip',grab:'Expand or collapse details',steps:'Directions',by:'Travel by',car:'Drive',foot:'Walk',bike:'Cycle',transit:'Train',future:'Include future lines (not open yet)',grp:'Go together',grpNew:'New group',grpIntro:'Everyone who joins sees each other live on the map, and each other’s route during a trip. The group closes by itself.',grpTo:x=>`To ${x}`,grpShow:'Show my route',grpShowInfo:'When you set off, the group sees where you’re going and when you’ll arrive.',grpToo:'Go there too',grpOff:'I’m on my way',grpStop:'Stop showing this trip',grpNoRoute:'route couldn’t be shared',grpJoinRoute:'When you set off on a trip, they’ll also see your route and destination. You can turn that off in the group.',grpName:'Your name',grpHours:'Close the group after',hrs:n=>n===1?'1 hour':n+' hours',grpCreate:'Create and share my location',grpJoinT:'Join the group?',grpJoinInfo:x=>`Everyone in it will see your name and live location until ${x}, or until you leave.`,grpJoin:'Join and share my location',grpNo:'Not now',grpClose:'Close',
   grpNeedName:'Type your name first.',grpGone:'This group has ended, or the link is wrong.',grpFail:'Couldn’t connect. Check your connection and try again.',grpFull:'This group is full.',grpEnded:'The group has ended. Your location is no longer shared.',grpWait:'Connecting…',
   grpAll:'Show everyone',grpFew:'Show fewer',grpPlanTo:'Plan a trip',grpSpot:n=>`${n}’s location`,grpLost:n=>`${n} stopped sharing. This leads to their last location.`,grpInvite:'Send the link',grpCopied:'Link copied',grpAlone:'Nobody else is here yet. Send them the link.',grpMsg:'Join my group and see where everyone is:',grpMsgTrip:x=>`I’m heading to ${x}. Join me:`,
   grpWith:n=>n===1?'Sharing with 1 person':`Sharing with ${n} people`,grpOnly:'Sharing, nobody else yet',grpPaused:'Paused, your location is hidden',grpLeft:x=>`${x} left`,grpPause:'Pause sharing',grpResume:'Share again',grpMore:'Add an hour',grpLeave:'Leave group',grpEnd:'End for everyone',you:'You',
@@ -436,7 +436,7 @@ const TEXT={
   noGeo:'No location available',noGeoInfo:'This browser can’t share your location. Type a starting point instead.',locating:'Finding your location…',locatingInfo:'Or type a starting point instead.',geoFail:'Location is unavailable',geoFailInfo:'Type a starting point instead.',typeDest:'Type a destination or tap the map.',
   swapFail:'Type a starting point to swap',swapFailInfo:'“My location” can only be the start.',searching:'Searching…',noDest:'Destination not found',noStart:'Starting point not found',addCity:'Add a city or street name.',searchFail:'Search failed',searchFailInfo:'Check your connection and try again.',noHints:'No matches yet. Try adding a city.',hintsFail:'Suggestions aren’t available right now. You can still press Get directions.',
   red:'Red Line',purple:'Purple Line',green:'Green Line',auto:'Match device',white:'White City',orchard:'Orange orchard',dusk:'Jaffa dusk',tide:'Night tide',negev:'Negev',gum:'Bubblegum',news:'Newsprint',blueprint:'Blueprint',neon:'Neon arcade',carmel:'Carmel forest',rain:'Rainy Haifa',cafe:'Café',wine:'Red wine',lilac:'Lilac hour',olive:'Olive grove',reef:'Eilat reef',light:'Light',soft:'Soft dark',dark:'Dark',station:n=>/station$/i.test(n)?n:n+' station',m:'m',km:'km',min:'min',h:'h'},
- he:{plan:'תכנון נסיעה',from:'נקודת מוצא',to:'יעד',mine:'שימוש במיקום שלי',swap:'החלפה בין המוצא ליעד',hints:'הצעות',go:'הצגת מסלול',clear:'ניקוי',edit:'עריכת הנסיעה',turn:'הפנייה הבאה',north:'סיבוב המפה לצפון',look:'ערכת נושא ושפה',lang:'שפה',theme:'ערכת נושא',zin:'הגדלה',zout:'הקטנה',center:'מרכוז על המיקום שלי',trip:'נסיעה',grab:'הרחבה או כיווץ של הפרטים',steps:'הוראות דרך',by:'אופן הנסיעה',car:'רכב',foot:'הליכה',bike:'אופניים',transit:'רכבת',future:'כולל קווים עתידיים (טרם נפתחו)',grp:'נוסעים ביחד',grpNew:'קבוצה חדשה',grpIntro:'כל מי שמצטרף רואה את כולם על המפה בזמן אמת. הקבוצה נסגרת מעצמה.',grpName:'השם שלך',grpHours:'הקבוצה תיסגר אחרי',hrs:n=>n===1?'שעה':n+' שעות',grpCreate:'יצירה ושיתוף המיקום שלי',grpJoinT:'להצטרף לקבוצה?',grpJoinInfo:x=>`כל מי שבקבוצה יראה את השם והמיקום שלך בזמן אמת עד ${x}, או עד ליציאה מהקבוצה.`,grpJoin:'הצטרפות ושיתוף המיקום שלי',grpNo:'לא עכשיו',grpClose:'סגירה',
+ he:{plan:'תכנון נסיעה',from:'נקודת מוצא',to:'יעד',mine:'שימוש במיקום שלי',swap:'החלפה בין המוצא ליעד',hints:'הצעות',go:'הצגת מסלול',clear:'ניקוי',edit:'עריכת הנסיעה',turn:'הפנייה הבאה',north:'סיבוב המפה לצפון',look:'ערכת נושא ושפה',lang:'שפה',theme:'ערכת נושא',zin:'הגדלה',zout:'הקטנה',center:'מרכוז על המיקום שלי',trip:'נסיעה',grab:'הרחבה או כיווץ של הפרטים',steps:'הוראות דרך',by:'אופן הנסיעה',car:'רכב',foot:'הליכה',bike:'אופניים',transit:'רכבת',future:'כולל קווים עתידיים (טרם נפתחו)',grp:'נוסעים ביחד',grpNew:'קבוצה חדשה',grpIntro:'כל מי שמצטרף רואה את כולם על המפה בזמן אמת, וגם את המסלול של מי שיצא לדרך. הקבוצה נסגרת מעצמה.',grpTo:x=>`אל ${x}`,grpShow:'הצגת המסלול שלי',grpShowInfo:'כשיוצאים לדרך, הקבוצה רואה לאן נוסעים ומתי מגיעים.',grpToo:'גם אני לשם',grpOff:'יצאתי לדרך',grpStop:'הפסקת הצגת הנסיעה',grpNoRoute:'לא הצלחנו לשתף את המסלול',grpJoinRoute:'כשיוצאים לדרך, הם יראו גם את המסלול והיעד. אפשר לכבות את זה בקבוצה.',grpName:'השם שלך',grpHours:'הקבוצה תיסגר אחרי',hrs:n=>n===1?'שעה':n+' שעות',grpCreate:'יצירה ושיתוף המיקום שלי',grpJoinT:'להצטרף לקבוצה?',grpJoinInfo:x=>`כל מי שבקבוצה יראה את השם והמיקום שלך בזמן אמת עד ${x}, או עד ליציאה מהקבוצה.`,grpJoin:'הצטרפות ושיתוף המיקום שלי',grpNo:'לא עכשיו',grpClose:'סגירה',
   grpNeedName:'קודם צריך להקליד שם.',grpGone:'הקבוצה הסתיימה, או שהקישור שגוי.',grpFail:'לא הצלחנו להתחבר. בדקו את החיבור לאינטרנט ונסו שוב.',grpFull:'הקבוצה מלאה.',grpEnded:'הקבוצה הסתיימה. המיקום שלך כבר לא משותף.',grpWait:'מתחברים…',
   grpAll:'הצגת כולם',grpFew:'הצגת פחות',grpPlanTo:'תכנון נסיעה',grpSpot:n=>`המיקום של ${n}`,grpLost:n=>`${n} כבר לא בשיתוף. המסלול מוביל למיקום האחרון.`,grpInvite:'שליחת הקישור',grpCopied:'הקישור הועתק',grpAlone:'עוד אין כאן אף אחד. שלחו את הקישור.',grpMsg:'הצטרפו לקבוצה שלי וראו איפה כולם:',grpMsgTrip:x=>`אני בדרך אל ${x}. בואו איתי:`,
   grpWith:n=>n===1?'משתפים עם אדם אחד':`משתפים עם ${n} אנשים`,grpOnly:'משתפים, עוד אין אף אחד',grpPaused:'בהשהיה, המיקום שלך מוסתר',grpLeft:x=>`נותרו ${x}`,grpPause:'השהיית השיתוף',grpResume:'חזרה לשיתוף',grpMore:'הוספת שעה',grpLeave:'יציאה מהקבוצה',grpEnd:'סיום לכולם',you:'את/ה',
@@ -1318,7 +1318,7 @@ async function timedTrip(a,b,id,when){
  r=find({[s1]:first.secs+toPlatform(s1)},{[s2]:second.secs+toStreet(s2)})||r;
  const legs=r.legs.map(l=>{
   const [stops,offs]=TT.pats[l.k],k=TT.keys[l.k],all=RED.lines[k].stops,from=stops[l.i],to=stops[l.j],dep=l.t0+offs[l.i],arr=l.t0+offs[l.j];
-  return{line:'red',from:{name:redNames(from),at:spot(from)},to:{name:redNames(to)},dep,arr,secs:arr-dep,service:k,toward:named(redNames(stops.at(-1))),stops:stops.slice(l.i+1,l.j+1).map(x=>({name:redNames(x)})),coords:slice(k,all.indexOf(from),all.indexOf(to)),
+  return{line:'red',rail:[k,all.indexOf(from),all.indexOf(to)].join(),from:{name:redNames(from),at:spot(from)},to:{name:redNames(to)},dep,arr,secs:arr-dep,service:k,toward:named(redNames(stops.at(-1))),stops:stops.slice(l.i+1,l.j+1).map(x=>({name:redNames(x)})),coords:slice(k,all.indexOf(from),all.indexOf(to)),
    later:departures(when.day,dep+1,from,to,3*3600).map(x=>at(when.day,x.t)).filter((x,n,all)=>all.indexOf(x)===n&&x!==at(when.day,dep)).slice(0,2)};
  });
  const leave=legs[0].dep-first.secs-toPlatform(s1),arrive=legs.at(-1).arr+second.secs+toStreet(s2);
@@ -1341,7 +1341,7 @@ async function transit(a,b){
  const total=timed?timed.total:legs.length?first.secs+second.secs+legs.reduce((t,l)=>t+l.secs,0)+(legs.length-1)*CHANGE:Infinity;
  const onFoot=whole.secs<=(timed?timed.elapsed:total)&&whole.secs<=3*3600;
  const hm=x=>at(timed.day,x);
- trip={legs};steps=[];
+ trip={legs,onFoot};steps=[];
  {const n=israelNow();arrival=onFoot?{secs:whole.secs,from:Date.now(),live:true}:timed?{secs:(Date.parse(timed.day)-Date.parse(n.day))/1000+timed.arrive-n.secs,from:Date.now(),fixed:true,live:true}:{secs:total,from:Date.now(),live:true}}
  $('steps').textContent='';$('strip').textContent='';
  const parts=[];
@@ -2073,7 +2073,7 @@ async function keepAwake(want){
   return patient(first_);
  }
  function reset(){
-  stop?.();stop=null;gid=null;data=null;paused=false;refused='';lastKey='';lastSent=0;save();
+  stop?.();stop=null;gid=null;data=null;paused=false;refused='';lastKey='';lastSent=0;out=null;sent='';wayBad=false;railOn=null;save();
   for(const m of Object.values(marks))m.remove();marks={};
   update();
  }
@@ -2085,7 +2085,7 @@ async function keepAwake(want){
  async function leave(){
   const id=gid;if(!id)return;
   stop?.();stop=null;
-  try{const f=await connect();await patient(f.update(f.at(id),{[`at/${uid}`]:null,[`people/${uid}`]:null}))}catch(e){}
+  try{const f=await connect();await patient(f.update(f.at(id),{[`at/${uid}`]:null,[`people/${uid}`]:null,...(data?.way?.[uid]?{[`way/${uid}`]:null}:{})}))}catch(e){}
   reset();
  }
  async function endAll(){
@@ -2095,20 +2095,64 @@ async function keepAwake(want){
  }
 
  /* Sending my own place: sooner when moving, rarely when still */
- const goal=()=>data?.trip&&place(data.trip.lng,data.trip.lat,data.trip.label);
- const onTrip=()=>!!(data?.trip&&dest&&dest.distanceTo(goal())<30);
+ // While I'm on a trip, `way/me` in the group holds where to. Everyone else works the route out from that.
+ let out=null,sent='',retry=0,wayBad=false,railOn=null,railWay='',showRoute=true;
+ try{showRoute=localStorage.getItem('showRoute')!=='no'}catch(e){}
+ // The Red Line rides of the planned trip, or null if it uses a line that isn't open.
+ function railOf(){
+  if(!trip?.legs?.length||!trip.legs[0].line)return null;
+  const all=trip.legs.map(l=>{
+   if(l.line!=='red')return null;
+   if(l.rail)return l.rail;
+   const k=Object.keys(RED.lines).find(k=>RED.lines[k].stops.includes(l.from.stop)&&RED.lines[k].stops.includes(l.to.stop));
+   return k&&[k,RED.lines[k].stops.indexOf(l.from.stop),RED.lines[k].stops.indexOf(l.to.stop)].join();
+  });
+  return all.every(Boolean)?all.join(';'):null;
+ }
+ const canRide=()=>mode()==='transit'&&view==='preview'&&!!dest&&!!trip&&!!arrival&&arrival.secs<4*3600&&(trip.onFoot||!!railOf()); // not for a trip planned for tomorrow
+ function going(){
+  if(paused||!showRoute||!dest)return null;
+  let by=mode(),rail='';
+  if(by==='transit'){
+   if(walkTo&&view==='nav'&&!railOn)railOn=dest; // walking to the station counts as setting off
+   if(railOn!==dest)return null;
+   if(view==='preview'&&trip&&!walkTo){const r=trip.onFoot?'':railOf();if(r===null)return null;railWay=r}
+   if(railWay)rail=railWay;else by='foot';
+  }else{railOn=null;if(view!=='nav')return null}
+  return{lat:+dest.lat.toFixed(5),lng:+dest.lng.toFixed(5),label:(named(dest.names)||'?').slice(0,80),by,...(rail?{rail}:{})};
+ }
+ function syncWay(){
+  if(!gid||!data)return;
+  const g=going(),had=!!data.way?.[uid];
+  // Arrived: keep saying so until I move on.
+  if(!g&&out&&here&&!paused&&showRoute&&here.distanceTo(out.dest)<100)return;
+  if(!g)out=null;
+  else if(!out||out.dest!==dest&&!(toFriend()&&out.friend===after.id))out={id:randomId(8)};
+  if(g){out.dest=dest;out.friend=toFriend()?after.id:null}
+  const v=g&&{id:out.id,...g},key=JSON.stringify(v);
+  if(key===sent&&!(wayBad&&Date.now()>retry))return;
+  if(!g&&!had){sent=key;return}
+  sent=key;
+  connect().then(f=>f.set(f.at(`${gid}/way/${uid}`),v)).then(()=>{wayBad=false;publish(true)},()=>{wayBad=true;retry=Date.now()+60000;if(box.open&&screen==='in')people()});
+ }
+ // Where a friend is heading, while it's current. Trains lose GPS underground, so those stay longer.
+ function wayOf(id){
+  const a=data?.at?.[id],w=data?.way?.[id];
+  return a&&w&&a.goal===w.id&&now()-a.t<(w.by==='transit'?20*60000:90000)?w:null;
+ }
+ const sameEnd=w=>!!(w&&dest&&view!=='browse'&&dest.distanceTo(place(w.lng,w.lat,''))<100);
  let moving=false; // was I moving when I last sent my place?
  async function publish(force){
   if(!gid||!data||paused||!here||document.hidden)return;
-  const since=Date.now()-lastSent,far=lastSpot?here.distanceTo(lastSpot):1e9,g=goal();
+  const since=Date.now()-lastSent,far=lastSpot?here.distanceTo(lastSpot):1e9;
   const me={lat:+here.lat.toFixed(5),lng:+here.lng.toFixed(5),by:mode()};
-  if(g&&here.distanceTo(g)<80&&data.at?.[uid]?.goal===data.trip.id||g&&onTrip()&&here.distanceTo(g)<80)Object.assign(me,{goal:data.trip.id,done:true});
-  else if(g&&onTrip()){
-   me.goal=data.trip.id;
-   if(arrival){me.live=arrival.live;if(arrival.fixed)me.arr=Math.round(arrival.from+arrival.secs*1000+skew);else me.secs=Math.round(arrival.secs)}
+  if(out&&!wayBad){
+   me.goal=out.id;
+   if(here.distanceTo(out.dest)<80&&(view!=='nav'||!walkTo))me.done=true;
+   else if(arrival){me.live=arrival.live;if(arrival.fixed||railOn)me.arr=Math.round(arrival.from+arrival.secs*1000+skew);else me.secs=Math.round(arrival.secs)}
   }
   const key=[me.goal,me.done,me.by,me.arr&&Math.round(me.arr/6e4),me.secs].join();
-  const close=view==='nav'&&me.arr&&others().some(([id])=>{const a=data.at?.[id];return goes(a)&&here.distanceTo(place(a.lng,a.lat,''))<200});
+  const close=view==='nav'&&me.arr&&others().some(([id])=>{const a=data.at?.[id];return goes(id)&&here.distanceTo(place(a.lng,a.lat,''))<200});
   const settle_=!!me.arr&&moving&&far<=3&&since>(close?1500:4000);
   if(!force&&!settle_&&!(key!==lastKey&&since>3000)&&!(far>(close?2:8)&&since>(close?900:view==='nav'?4000:7000))&&since<30000)return;
   moving=far>3&&far<1e8;lastSent=Date.now();lastSpot=here;lastKey=key;
@@ -2124,14 +2168,16 @@ async function keepAwake(want){
  const mine=()=>arrival?(arrival.fixed?arrival.from+arrival.secs*1000+skew:now()+arrival.secs*1000):null;
  const hour=ms=>clock((ms-now())/1000);
  const fresh=p=>now()-p.t<90000;
- function status(p){
+ function status(id){
+  const p=data.at?.[id],w=wayOf(id);
   if(!p)return t('grpNoLoc');
   const old=fresh(p)?'':t('grpSeen',span(now()-p.t));
   const with_=x=>[x,p.by==='car'&&p.live===false?t('grpNoTraffic'):'',old].filter(Boolean).join(', ');
-  if(data.trip&&p.goal===data.trip.id){
+  if(w){
    if(p.done)return t('grpDone');
-   if(p.arr)return with_(t('grpArr',hour(p.arr)));
-   if(p.secs!==undefined)return with_(t('grpPlan',mins(p.secs)));
+   const to=t('grpTo',iso(w.label));
+   if(p.arr)return with_(to+', '+t('grpArr',hour(p.arr)).toLowerCase());
+   return with_(to);
   }
   if(!here)return old||'';
   const d=here.distanceTo(place(p.lng,p.lat,''));
@@ -2153,17 +2199,14 @@ async function keepAwake(want){
  let wideOpen=false,tipFor=null,tipTimer=0,shown='';
  const sharing=id=>{const a=data.at?.[id];return id===uid?!paused&&!!here:!!a&&fresh(a)};
  const said=id=>{
-  if(id!==uid)return status(data.at?.[id]);
+  if(id!==uid)return status(id);
   const left=t('grpLeft',span(data.meta.expires-now()));
   return t('you')+', '+(paused?t('grpNoLoc').toLowerCase():left);
  };
  // Short text under an icon: when that person arrives.
  function arrives(id){
-  if(!data.trip)return'';
-  if(id===uid)return onTrip()&&mine()?hour(mine()):'';
   const a=data.at?.[id];
-  if(!a||a.goal!==data.trip.id||!fresh(a))return'';
-  return a.done?t('grpDone'):a.arr?hour(a.arr):'';
+  return!wayOf(id)?'':a.done?t('grpDone'):a.arr?hour(a.arr):'';
  }
  function faces(on){
   const row=$('faces');row.hidden=!on;
@@ -2194,11 +2237,11 @@ async function keepAwake(want){
   }
   if(tipFor){if(data.people[tipFor])fillTip();else closeTip()}
  }
- function fillTip(){$('tipName').textContent=data.people[tipFor].name;$('tipText').textContent=versus(tipFor)||said(tipFor)}
+ function fillTip(){$('tipName').textContent=data.people[tipFor].name;$('tipText').textContent=versus(tipFor)||said(tipFor);const w=wayOf(tipFor);$('tipToo').hidden=view==='nav'||!w||data.at[tipFor].done||sameEnd(w)}
  // "Arrives 13:17, 8 min after you" when both of us are on the way.
  function versus(id){
-  const a=data.at?.[id],me=onTrip()?mine():null;
-  if(id===uid||!me||!a?.arr||a.done||a.goal!==data.trip?.id||!fresh(a))return'';
+  const a=data.at?.[id],w=wayOf(id),me=sameEnd(w)?mine():null;
+  if(id===uid||!me||!a?.arr||a.done)return'';
   const d=Math.abs(a.arr-me)<60000?0:(a.arr-me)/1000;
   return t('grpCmp',d);
  }
@@ -2209,7 +2252,9 @@ async function keepAwake(want){
   if(away)$('me').click(); // back to my own trip by itself, so nobody has to tap while driving
  }
  function visit(id,stay){
-  tipFor=id;fillTip();$('tip').hidden=false;$('tipGo').hidden=view==='nav'||!data.at?.[id];
+  tipFor=id;fillTip();$('tip').hidden=false;
+  if(!wide()&&view!=='nav'&&$('tip').getBoundingClientRect().bottom+8>innerHeight-sheetH)fitSheet('peek'); // make room on a small screen
+  $('tipGo').hidden=view==='nav'||!data.at?.[id];
   clearTimeout(tipTimer);tipTimer=setTimeout(closeTip,stay?12000:8000);
   if(stay){
    // Slide the map if the card landed on top of the friend who was tapped.
@@ -2245,6 +2290,11 @@ async function keepAwake(want){
   setPoint(true,spotOf(id,a));after={id,to:dest,name:data.people[id].name,lost:false};show('browse');
   if(fromMe)locate(()=>route(true));else route(true);
  };
+ $('tipToo').onclick=()=>{
+  const w=wayOf(tipFor);closeTip();if(!w)return;
+  dropRoute();setPoint(false,null);fromMe=true;$('from').value=named(MINE);setPoint(true,place(w.lng,w.lat,{en:w.label,he:w.label}));show('browse');
+  locate(()=>route(true));
+ };
  const toFriend=()=>!!after&&after.to===dest;
  function keepUp(on){
   if(!after)return;
@@ -2258,7 +2308,7 @@ async function keepAwake(want){
   setPoint(true,to);after.to=dest;route(false);
  }
 
- /* Friends' routes on a shared trip. Each phone works them out from where the friend is, so no route is ever uploaded. */
+ /* Friends' routes, whoever is on a trip. Each phone works them out from where the friend is, so only the destination is shared. */
  const ways={};let drawn='';
  function progress(c,p){ // nearest point of a route: how far off it, and what is left of it
   const k=Math.cos(p.lat*Math.PI/180)*111320;let best=Infinity,left=c;
@@ -2276,7 +2326,7 @@ async function keepAwake(want){
  const GLIDE=45,STEP=8,NEXT=[0,1,2,-1,-2,3,-3,4,-4];
  function planLanes(list){ // list: [id, {p,at,len}]
   const mine=view!=='browse'&&steps.length?lineNow():null;
-  const key=(mine?stampOf(mine):0)+'|'+list.map(([id,L])=>id+stampOf(L)).join();
+  const railShown=mode()==='transit',key=railShown+'|'+(mine?stampOf(mine):0)+'|'+list.map(([id,L])=>id+stampOf(L)).join();
   if(key===planned)return;
   planned=key;plans={};
   const o=(mine||list[0]?.[1])?.p[0];if(!o)return;
@@ -2287,7 +2337,8 @@ async function keepAwake(want){
   }};
   const add=(x,y,ux,uy,side)=>{const k=Math.floor(x/C)+','+Math.floor(y/C);cells.has(k)?cells.get(k).push([x,y,ux,uy,side]):cells.set(k,[[x,y,ux,uy,side]])};
   if(mine)walk(mine,(x,y,ux,uy)=>add(x,y,ux,uy,0));
-  for(const [id,L] of list){
+  for(const [id,L,,rail] of list){
+   if(rail&&railShown)walk(rail,(x,y,ux,uy)=>add(x,y,ux,uy,0));
    const pts=[];
    walk(L,(x,y,ux,uy,m)=>{
     const taken=new Set(),cx=Math.floor(x/C),cy=Math.floor(y/C);
@@ -2340,7 +2391,8 @@ async function keepAwake(want){
   return out;
  }
  const cars={};
- const goes=a=>!!(a&&onTrip()&&a.goal===data.trip.id&&a.by==='car'&&a.arr&&!a.done&&fresh(a));
+ const goes=id=>{const a=data.at?.[id],w=wayOf(id);return!!(w&&w.by==='car'&&!a.done&&fresh(a))};
+ const tag=w=>[w.id,w.lat,w.lng,w.by,w.rail].join('|');
  function measured(c){const p=c.map(q=>new maplibregl.LngLat(q[0],q[1])),at=[0];for(let i=1;i<p.length;i++)at.push(at[i-1]+p[i-1].distanceTo(p[i]));return{p,at,len:at.at(-1)}}
  function nearOn(L,q,go=null,was=null){
   const kx=Math.cos(q.lat*Math.PI/180)*111320,k=111320;let best={d:Infinity,along:0,dir:0};
@@ -2357,8 +2409,8 @@ async function keepAwake(want){
  // A point on a line, carrying straight on before its start.
  const linePoint=(L,m)=>m<0?shift(L.p[0],dirAt(L,0),m):pointAt(L,m);
  function steer(id,a){
-  if(!goes(a)){delete cars[id];return null}
-  const at=place(a.lng,a.lat,''),w=ways[id]?.trip===data.trip.id?ways[id].coords:null;
+  if(!goes(id)){delete cars[id];return null}
+  const at=place(a.lng,a.lat,''),w=ways[id]?.of===data.way[id].id?ways[id].coords:null;
   let c=cars[id];const isNew=!c||c.t!==a.t;
   if(!c)c=cars[id]={ll:at,t:a.t,speed:0,dir:null,L:null,on:null,along:0,pos:marks[id].getLngLat(),gx:0,gy:0,order:0,votes:0,push:0,box:{ll:null,t:0,list:[]}};
   else if(isNew){
@@ -2421,29 +2473,44 @@ async function keepAwake(want){
   };
   requestAnimationFrame(step);
  }
- async function findWay(id,a,trip_){
-  const w=ways[id]={trip:trip_.id,by:a.by,asked:Date.now(),coords:ways[id]?.trip===trip_.id&&ways[id].by===a.by?ways[id].coords:null};
+ const road_=async(by,a,b,go=null)=>{
+  const url=`https://routing.openstreetmap.de/routed-${by}/route/v1/driving/${a[0]},${a[1]};${b[0]},${b[1]}?overview=full&geometries=geojson`;
+  let d=go===null?null:await(await fetch(url+`&bearings=${Math.round(go)%360},60;0,180`)).json();
+  if(!d||d.code!=='Ok')d=await(await fetch(url)).json();
+  if(d.code!=='Ok')throw 0;
+  return d.routes[0].geometry.coordinates;
+ };
+ // A train trip: walk to the station, follow the tracks, walk from the last station.
+ async function trainWay(a,w){
+  const rail=(w.rail||'').split(';').flatMap(x=>{const [k,i,j]=x.split(','),l=Object.hasOwn(RED.lines,k)&&RED.lines[k];return l&&l.stops[i]&&l.stops[j]?slice(k,+i,+j):[]});
+  if(rail.length<2)throw 0;
+  const L=measured(rail),me=place(a.lng,a.lat,''),from=[a.lng,a.lat],to=[w.lng,w.lat],n=nearOn(L,me),foot=(x,y)=>road_('foot',x,y).catch(()=>[x,y]);
+  if(n.d>150&&me.distanceTo(L.p.at(-1))<me.distanceTo(L.p[0]))return{coords:await foot(from,to)}; // already off the train
+  const [head,tail]=await Promise.all([n.d>150||n.along<60?foot(from,rail[0]):[],foot(rail.at(-1),to)]);
+  return{coords:[...head,...rail,...tail],rail:L};
+ }
+ async function findWay(id,a,to){
+  const old=ways[id]?.of===to.id&&ways[id].by===to.by?ways[id]:{},w=ways[id]={of:to.id,tag:tag(to),by:to.by,asked:Date.now(),coords:old.coords||null,rail:old.rail||null};
   try{
-   const url=`https://routing.openstreetmap.de/routed-${a.by}/route/v1/driving/${a.lng},${a.lat};${trip_.lng},${trip_.lat}?overview=full&geometries=geojson`,go=a.by==='car'?cars[id]?.dir??null:null;
-   let d=go===null?null:await(await fetch(url+`&bearings=${Math.round(go)%360},60;0,180`)).json();
-   if(!d||d.code!=='Ok')d=await(await fetch(url)).json();
-   if(ways[id]===w&&d.code==='Ok'){w.coords=d.routes[0].geometry.coordinates;update()}
+   const r=to.by==='transit'?await trainWay(a,to):{coords:await road_(to.by,[a.lng,a.lat],[to.lng,to.lat],to.by==='car'?cars[id]?.dir??null:null)};
+   if(ways[id]===w){w.coords=r.coords;w.rail=r.rail||null;update()}
   }catch(e){}
  }
  function mates(on){
   const out=[],list=[];
-  if(on&&data.trip)for(const [id] of others()){
-   const a=data.at?.[id],by=a?.by;
-   if(!a||a.goal!==data.trip.id||a.done||!fresh(a)||!['car','foot','bike'].includes(by))continue;
-   const w=ways[id],same=w&&w.trip===data.trip.id&&w.by===by,car=cars[id];
+  if(on)for(const [id] of others()){
+   const a=data.at?.[id],to=wayOf(id);
+   if(!to||a.done||!['car','foot','bike','transit'].includes(to.by))continue;
+   const w=ways[id],same=w&&w.tag===tag(to),car=cars[id];
    let off=Infinity;
-   if(same&&w.coords?.length>1){
+   if(w&&w.of===to.id&&w.coords?.length>1){
     const L=car?.path&&car.way===w.coords?car.path:w.path&&w.from===w.coords?w.path:(w.from=w.coords,w.path=measured(w.coords));
     const n=nearOn(L,place(a.lng,a.lat,''),car?.dir??null,w.at??null);off=n.d;w.at=n.along;
-    list.push([id,L,car&&car.L===L?Math.max(0,car.along+car.push):n.along]);
+    list.push([id,L,car&&car.L===L?Math.max(0,car.along+car.push):n.along,w.rail]);
    }
-   if((!same||(!w.coords||off>60)&&Date.now()-w.asked>20000)&&!document.hidden)findWay(id,a,data.trip);
+   if((!same||(!w.coords||off>(to.by==='transit'?150:60))&&Date.now()-w.asked>20000)&&!document.hidden)findWay(id,a,to);
   }
+  list.sort((x,y)=>!!x[3]-!!y[3]); // train trips last: their line runs beside the rail line, which has the middle
   planLanes(list);
   for(const [id,L,m] of list)out.push(...pieces(id,L,m,tint(id)));
   for(const id in ways)if(!on||!data.people[id])delete ways[id];
@@ -2453,17 +2520,13 @@ async function keepAwake(want){
 
  /* Drawing */
  function update(){
-  const on=!!(gid&&data),n=others().length,offer=on&&data.trip;
+  const on=!!(gid&&data);
   keepAwake(view==='nav'||on&&!paused);
   $('friends').classList.toggle('in',on&&!paused);
   $('friends').hidden=view==='nav';
-  faces(on);mates(on);keepUp(on);
-  const from=offer&&data.people[data.trip.from],show_=!!(from&&data.trip.from!==uid&&!onTrip()&&seen!==data.trip.id&&view!=='nav');
-  if(show_)$('offerText').textContent=t('grpOffer',iso(from.name),iso(data.trip.label));
-  $('offer').hidden=!show_;
-  const could=on&&view==='preview'&&dest&&!paused&&!toFriend(),shared=could&&onTrip();
-  $('together').hidden=!could;$('together').disabled=shared;$('together').textContent=shared?t('grpSent'):t('tog')[mode()];
-  $('tell').hidden=!(shared&&data.trip.from===uid);
+  keepUp(on);syncWay();faces(on);mates(on);
+  // Trains have no Start button, so say it here.
+  $('setoff').hidden=!(on&&!paused&&showRoute&&canRide());$('setoff').textContent=t(railOn===dest?'grpStop':'grpOff');$('setoff').classList.toggle('on',railOn===dest);
   if(on)for(const [id,p] of others()){
    const a=data.at?.[id];
    if(!a){marks[id]?.remove();delete marks[id];continue}
@@ -2477,7 +2540,6 @@ async function keepAwake(want){
   for(const id in marks)if(!data?.people?.[id]){marks[id].remove();delete marks[id]}
   if(box.open&&screen==='in'&&on)people();
  }
- let seen='';
  // Slide a friend's marker to its new place instead of jumping.
  const slides={};
  function glide(id,to){
@@ -2502,8 +2564,8 @@ async function keepAwake(want){
   ul.textContent='';
   const row=(id,p,text,live)=>{const li=el('li'),face=el('div',[...p.name][0].toUpperCase(),'face'),x=el('span'),b=el('b',p.name);b.dir='auto';face.style.setProperty('--c',tint(id));face.classList.toggle('on',live);x.append(b,el('small',text));li.append(face,x);ul.append(li)};
   const me=data.people[uid],a=data.at?.[uid];
-  row(uid,me,t('you')+(paused?', '+t('grpNoLoc').toLowerCase():onTrip()&&mine()?', '+(arrival.fixed?t('grpArr',hour(mine())):t('grpPlan',mins(arrival.secs))):''),sharing(uid));
-  for(const [id,p] of others())row(id,p,status(data.at?.[id]),sharing(id));
+  row(uid,me,t('you')+(paused?', '+t('grpNoLoc').toLowerCase():wayBad?', '+t('grpNoRoute'):out?', '+t('grpTo',iso(named(out.dest.names))):''),sharing(uid));
+  for(const [id,p] of others())row(id,p,status(id),sharing(id));
   box.querySelector('.alone').hidden=!!others().length;
   box.querySelector('.time').textContent=t('grpLeft',span(data.meta.expires-now()));
   box.querySelector('.more').hidden=data.meta.expires-now()>7*HOUR;
@@ -2527,7 +2589,7 @@ async function keepAwake(want){
    box.append(el('h2',t('grpJoinT')));
    if(invited.expires===0)box.append(el('p',t('grpWait')));
    else if(!invited.expires){box.append(el('p',t(invited.why)),button(t('grpClose'),()=>box.close()));return}
-   else box.append(el('p',t('grpJoinInfo',hour(invited.expires))),l,i,...problem(),acts);
+   else box.append(el('p',t('grpJoinInfo',hour(invited.expires))),el('p',t('grpJoinRoute')),l,i,...problem(),acts);
    acts.append(button(t('grpJoin'),b=>attempt(b,i,async name=>{if(gid&&gid!==invited.id)await leave();await enter(invited.id,name)}),'go wide'),button(t('grpNo'),()=>box.close(),'wide'));
    return;
   }
@@ -2540,6 +2602,8 @@ async function keepAwake(want){
    return;
   }
   const acts=el('div',undefined,'acts'),alone=el('p',t('grpAlone'),'alone'),more=button(t('grpMore'),async()=>{try{const f=await connect();await f.update(f.at(gid+'/meta'),{expires:Math.round(Math.min(data.meta.expires+HOUR,now()+8*HOUR))})}catch(e){refused='grpFail';draw()}},'more');
+  const sw=el('label',undefined,'switch'),tick=el('input'),words=el('span');tick.type='checkbox';tick.setAttribute('role','switch');tick.id='showRoute';tick.checked=showRoute;words.append(el('b',t('grpShow')),el('small',t('grpShowInfo')));sw.append(words,tick);
+  tick.onchange=()=>{showRoute=tick.checked;try{localStorage.setItem('showRoute',showRoute?'yes':'no')}catch(e){}update();publish(true)};
   const pause=button(t(paused?'grpResume':'grpPause'),async()=>{
    paused=!paused;save();lastKey='';
    if(paused){try{const f=await connect();f.remove(f.at(`${gid}/at/${uid}`))}catch(e){}}
@@ -2549,27 +2613,14 @@ async function keepAwake(want){
   acts.append(button(t('grpInvite'),b=>send(t('grpMsg'),b),'go wide'),pause,more,button(t('grpLeave'),async()=>{box.close();await leave()}));
   if(data.meta.owner===uid)acts.append(button(t('grpEnd'),async()=>{await endAll();if(!gid)box.close()}));
   acts.append(button(t('grpClose'),()=>box.close(),'wide'));
-  box.append(el('h2',t('grp')),el('p',undefined,'time'),el('ul'),alone,...problem(),acts);
+  box.append(el('h2',t('grp')),el('p',undefined,'time'),el('ul'),alone,sw,...problem(),acts);
   people();
  }
  box.addEventListener('close',()=>refused='');
  box.addEventListener('click',e=>{if(e.target===box){const r=box.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)box.close()}});
  $('friends').onclick=()=>open(gid&&data?'in':'new');
 
- /* Trips offered to the group */
- $('together').onclick=async()=>{
-  if(!dest||!data)return;
-  const b=$('together');b.disabled=true;
-  try{const f=await connect();await patient(f.set(f.at(gid+'/trip'),{id:randomId(8),lat:dest.lat,lng:dest.lng,label:named(dest.names).slice(0,80)||'?',from:uid,by:mode()}));publish(true)}
-  catch(e){b.disabled=false;b.textContent=t('grpFail')}
- };
- $('tell').onclick=()=>send(t('grpMsgTrip',data.trip.label),$('tell'));
- $('offerNo').onclick=()=>{seen=data.trip.id;update()};
- $('offerYes').onclick=()=>{
-  const g=goal();seen=data.trip.id;
-  dropRoute();setPoint(false,null);fromMe=true;$('from').value=named(MINE);setPoint(true,g);show('browse');
-  locate(async()=>{await route(true);publish(true)});
- };
+ $('setoff').onclick=()=>{railOn=railOn===dest?null:dest;update()};
 
  /* Links, coming back, and the clock */
  async function invite(id){
