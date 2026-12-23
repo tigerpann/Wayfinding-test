@@ -2016,7 +2016,7 @@ async function keepAwake(want){
 }
 
 /* ---------- Groups: live locations for a few hours ---------- */
-{
+(()=>{
  // These values only say which Firebase project this is. The database rules decide who can see what.
  const FIREBASE={apiKey:'AIzaSyBxJMRVCXUHEwlnLvyJIjtq3F63nRGWJI8',authDomain:'wayfinding-ebcfa.firebaseapp.com',databaseURL:'https://wayfinding-ebcfa-default-rtdb.europe-west1.firebasedatabase.app',projectId:'wayfinding-ebcfa',appId:'1:302563875766:web:dc98152bfd948ef49abf17'};
  const SDK='https://www.gstatic.com/firebasejs/10.12.2/firebase-';
@@ -2089,7 +2089,7 @@ async function keepAwake(want){
    if(first){
     // Two people who joined at once may have picked the same colour, and a full group turns the last one away.
     const list=Object.entries(v.people);
-    if(list.length>MOST){leave().then(()=>{refused='grpFull';open('new')});return}
+    if(list.length>MOST){leave().then(()=>{refused='grpFull';openGroup('new')});return}
     if(others().some(([,p])=>p.color===v.people[uid].color)){const rest=Object.fromEntries(others());f.update(f.at(`${id}/people/${uid}`),{color:freeColor(rest)}).catch(()=>{})}
     if(!paused)locate(()=>publish(true));
    }
@@ -2591,7 +2591,7 @@ async function keepAwake(want){
 
  /* The panel */
  const button=(text,f,cls)=>{const b=el('button',text,cls);b.type='button';b.onclick=()=>f(b);return b};
- function open(which){screen=which;draw();if(!box.open){box.tabIndex=-1;box.showModal();box.focus()}}
+ function openGroup(which){screen=which;draw();if(!box.open){box.tabIndex=-1;box.showModal();box.focus()}}
  function people(){
   const ul=box.querySelector('ul');if(!ul)return;
   ul.textContent='';
@@ -2700,7 +2700,7 @@ async function keepAwake(want){
   }catch(e){acctNote=reason(e)}
   drawAcct();
  }
- function finish(){const to=acctNext;acctNext=null;abox.close();if(to)open(to)}
+ function finish(){const to=acctNext;acctNext=null;abox.close();if(to)openGroup(to)}
  async function logout(){
   if(gid)await leave();
   const f=await load();await f.a.signOut(f.auth).catch(()=>{});
@@ -2824,16 +2824,16 @@ async function keepAwake(want){
  }
  box.addEventListener('close',()=>refused='');
  box.addEventListener('click',e=>{if(e.target===box){const r=box.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)box.close()}});
- $('friends').onclick=()=>open(gid&&data?'in':'new');
+ $('friends').onclick=()=>openGroup(gid&&data?'in':'new');
 
  $('setoff').onclick=()=>{railOn=railOn===dest?null:dest;update()};
 
  /* Links, coming back, and the clock */
  async function invite(id){
-  invited={id,expires:0};open('join');
+  invited={id,expires:0};openGroup('join');
   try{
    const f=await patient(connect()),x=(await patient(new Promise((a,b)=>f.onValue(f.at(id+'/meta'),a,b,{onlyOnce:true})))).val();
-   if(gid===id&&data){open('in');return}
+   if(gid===id&&data){openGroup('in');return}
    invited={id,expires:x?.expires,why:'grpGone'};
   }catch(e){invited={id,why:/permission/i.test(e.message+e.code)?'grpGone':'grpFail'}}
   if(screen==='join')draw();
@@ -2841,7 +2841,7 @@ async function keepAwake(want){
  function readLink(){
   const m=location.hash.match(/^#g=([\w-]{22})$/);if(!m)return false;
   history.replaceState(null,'',location.pathname+location.search);
-  if(gid===m[1]&&data)open('in');else invite(m[1]);
+  if(gid===m[1]&&data)openGroup('in');else invite(m[1]);
   return true;
  }
  addEventListener('hashchange',readLink);
@@ -2857,7 +2857,7 @@ async function keepAwake(want){
  let old=null;try{old=JSON.parse(localStorage.getItem('group'))}catch(e){}
  if(!readLink()&&old?.gid){paused=!!old.paused;listen(old.gid).catch(()=>{gid=null;update()})}
  update();
-}
+})();
 
 show('browse');
 freshTimetable();
