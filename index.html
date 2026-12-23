@@ -285,7 +285,7 @@ svg{display:block;flex:none}
 /* Markers */
 .puck{width:44px;height:44px;color:var(--accent)}
 .puck.live::before{content:"";position:absolute;inset:6px;border-radius:50%;background:var(--accent);opacity:.35;animation:ping 2.4s ease-out infinite}
-.puck svg{position:relative}.puck svg.big{position:absolute;left:-6px;top:-6px}.puck[data-nav=true]{z-index:3}
+.puck svg{position:relative}.puck svg.big{position:absolute;left:-6px;top:-6px}.puck{z-index:3;pointer-events:none}.friend{transition:translate .28s var(--glide)}
 .pin{width:40px;height:50px;color:var(--accent)}
 .pin svg{transform-origin:50% 100%;animation:plant .55s var(--spring);filter:drop-shadow(0 4px 5px rgb(var(--shade)/.35))}
 .rider{display:grid;place-items:center;width:38px;height:38px;border-radius:14px;background:var(--c);color:var(--on-c);box-shadow:0 0 0 3px var(--panel),var(--shadow);z-index:3}
@@ -2158,7 +2158,7 @@ async function keepAwake(want){
   moving=far>3&&far<1e8;lastSent=Date.now();lastSpot=here;lastKey=key;
   try{const f=await connect();await f.set(f.at(`${gid}/at/${uid}`),{...me,t:f.serverTimestamp()})}catch(e){}
  }
- onPlace=()=>publish();
+ onPlace=()=>{publish();tidy()};
 
  /* What to say about each person */
  // Keep a Hebrew name from reordering an English sentence, and the other way round.
@@ -2323,26 +2323,26 @@ async function keepAwake(want){
  /* Who has the middle of the road where. Along each friend's route: my route comes first, then the friends in order.
     The first one on a stretch gets the middle, the next ones go beside it. Worked out again only when a route changes. */
  let plans={},planned='',mark=0;const stamps=new WeakMap(),stampOf=o=>{if(!stamps.has(o))stamps.set(o,++mark);return stamps.get(o)};
- const GLIDE=45,STEP=8,NEXT=[0,1,2,-1,-2,3,-3,4,-4];
+ let STEP=4;const GLIDE=10,NEXT=[0,1,2,-1,-2,3,-3,4,-4];
  function planLanes(list){ // list: [id, {p,at,len}]
   const mine=view!=='browse'&&steps.length?lineNow():null;
   const railShown=mode()==='transit',key=railShown+'|'+(mine?stampOf(mine):0)+'|'+list.map(([id,L])=>id+stampOf(L)).join();
   if(key===planned)return;
-  planned=key;plans={};
+  planned=key;plans={};STEP=Math.max(0,...list.map(x=>x[1].len))>25000?10:4; // coarser on long trips, to keep the app smooth
   const o=(mine||list[0]?.[1])?.p[0];if(!o)return;
   const kx=111320*Math.cos(o.lat*Math.PI/180),cells=new Map(),C=30;
   const walk=(L,f)=>{for(let i=1,m=0;i<L.p.length;i++){
    const a=L.p[i-1],b=L.p[i],ax=(a.lng-o.lng)*kx,ay=(a.lat-o.lat)*111320,dx=(b.lng-o.lng)*kx-ax,dy=(b.lat-o.lat)*111320-ay,len=Math.hypot(dx,dy)||1,span=L.at[i]-L.at[i-1];
    for(;m<=L.at[i];m+=STEP){const u=span?(m-L.at[i-1])/span:0;f(ax+dx*u,ay+dy*u,dx/len,dy/len,m)}
   }};
-  const add=(x,y,ux,uy,side)=>{const k=Math.floor(x/C)+','+Math.floor(y/C);cells.has(k)?cells.get(k).push([x,y,ux,uy,side]):cells.set(k,[[x,y,ux,uy,side]])};
+  const add=(x,y,ux,uy,side)=>{const k=Math.floor(x/C)*1e6+Math.floor(y/C);cells.has(k)?cells.get(k).push([x,y,ux,uy,side]):cells.set(k,[[x,y,ux,uy,side]])};
   if(mine)walk(mine,(x,y,ux,uy)=>add(x,y,ux,uy,0));
   for(const [id,L,,rail] of list){
    if(rail&&railShown)walk(rail,(x,y,ux,uy)=>add(x,y,ux,uy,0));
    const pts=[];
    walk(L,(x,y,ux,uy,m)=>{
     const taken=new Set(),cx=Math.floor(x/C),cy=Math.floor(y/C);
-    for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(const [qx,qy,vx,vy,side] of cells.get((cx+i)+','+(cy+j))||[]){
+    for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(const [qx,qy,vx,vy,side] of cells.get((cx+i)*1e6+cy+j)||[]){
      const dot_=ux*vx+uy*vy,rx=qx-x,ry=qy-y;
      // The same road: within 11 m sideways, next to each other, in either direction.
      if(Math.abs(dot_)>.8&&Math.abs(rx*uy-ry*ux)<11&&Math.abs(rx*ux+ry*uy)<=STEP/2+.6)taken.add(dot_>0?side:-side||0);
@@ -2355,10 +2355,12 @@ async function keepAwake(want){
    for(let i=0;runs.length>1&&i<runs.length;)if(runs[i].to-runs[i].from<(i&&i<runs.length-1?45:9)){const near=runs[i-1]||runs[i+1];if(i)near.to=runs[i].to;else near.from=runs[i].from;runs.splice(i,1);i=0}else i++;
    runs=runs.reduce((a,r)=>{const l=a.at(-1);l&&l.side===r.side?l.to=r.to:a.push(r);return a},[]);
    if(runs.length){runs[0].from=0;runs.at(-1).to=L.len+1}
-   // Where the side changes, slide over on the shared part, so a line that is alone on its road is always in the middle.
+   // My own start is known exactly, so meet there and not at the nearest step.
+   if(mine)for(let i=1;i<runs.length;i++){const n=nearOn(L,mine.p[0]);if(n.d<11&&Math.abs(n.along-runs[i].from)<=STEP*3&&runs[i].side){runs[i-1].to=runs[i].from=Math.max(.5,n.along)}}
+   // The side line is in place exactly where two routes meet. The short move over happens just before, where nothing covers it.
    for(let i=1;i<runs.length;i++){
-    const a=runs[i-1],b=runs[i],into=Math.abs(b.side)>=Math.abs(a.side),r=into?b:a,len=Math.min(GLIDE,(r.to-r.from)*.45);
-    b.cut=into?[a.to,a.to+len]:[a.to-len,a.to];
+    const a=runs[i-1],b=runs[i],into=Math.abs(b.side)>=Math.abs(a.side),r=into?a:b,len=Math.min(GLIDE,(r.to-r.from)*.45);
+    b.cut=into?[a.to-len,a.to]:[a.to,a.to+len];
    }
    plans[id]={L,runs};
    for(const q of pts)add(q.x,q.y,q.ux,q.uy,runs.find(r=>q.m<r.to)?.side??0);
@@ -2376,7 +2378,7 @@ async function keepAwake(want){
  }
  function pieces(id,L,from,color){
   const runs=plans[id]?.runs||[{from:0,to:L.len+1,side:0}],cuts=[from];
-  runs.forEach((r,i)=>{if(i)for(let k=0;k<=20;k++)cuts.push(r.cut[0]+(r.cut[1]-r.cut[0])*k/20)});
+  runs.forEach((r,i)=>{if(i)for(let k=0;k<=12;k++)cuts.push(r.cut[0]+(r.cut[1]-r.cut[0])*k/12)});
   cuts.push(L.len);
   const at=cuts.filter(m=>m>=from&&m<=L.len).sort((a,b)=>a-b),out=[],xy=m=>{const q=pointAt(L,m);return[q.lng,q.lat]};
   let v=0;
@@ -2437,6 +2439,26 @@ async function keepAwake(want){
   const T=lineNow(),d=dirAt(c.L,along),n=nearOn(T,linePoint(c.L,along),d,rideAlong);
   return n.d<20&&Math.abs(spin(d,n.dir))<50?{T,at:n.along,gap:n.along-rideAlong}:null;
  }
+ // Outside navigation, an icon that would cover my dot steps aside to the nearest free side.
+ let tidying=false;
+ function tidy(){if(!tidying){tidying=true;requestAnimationFrame(()=>{tidying=false;dodge()})}}
+ function dodge(){
+  const me=view!=='nav'&&dot&&here?map.project(dot.getLngLat()):null,placed=[],R=15; // R: my dot and a little air
+  for(const id in marks){
+   const e=marks[id].getElement();let to='';
+   if(me){
+    const p=map.project(marks[id].getLngLat()),car=e.classList.contains('driving'),w=car?24:Math.max(23,(e.lastElementChild.offsetWidth||0)/2+2),up=car?24:23,down=car?24:Math.max(23,e.offsetHeight-18);
+    const box_={l:p.x-w,r:p.x+w,t:p.y-up,b:p.y+down},hits=(x,y,o)=>box_.l+x<o.r&&box_.r+x>o.l&&box_.t+y<o.b&&box_.b+y>o.t,mine_={l:me.x-R,r:me.x+R,t:me.y-R,b:me.y+R};
+    if(hits(0,0,mine_)){
+     const ways_=[[0,mine_.t-box_.b],[mine_.r-box_.l,0],[mine_.l-box_.r,0],[0,mine_.b-box_.t]].map(([x,y])=>[x,y,Math.hypot(x,y)]).sort((a,b)=>a[2]-b[2]);
+     const [x,y]=ways_.find(([x,y])=>!placed.some(o=>hits(x,y,o)))||ways_[0];
+     to=`${Math.round(x)}px ${Math.round(y)}px`;placed.push({l:box_.l+x,r:box_.r+x,t:box_.t+y,b:box_.b+y});
+    }
+   }
+   if(e.style.translate!==to)e.style.translate=to;
+  }
+ }
+ map.on('move',tidy);
  let drifting=false,lastLines=0;
  function drift(){
   if(drifting)return;
@@ -2469,6 +2491,7 @@ async function keepAwake(want){
     e.style.visibility=dir===null?'hidden':'';
     if(dir!==null){const p=map.project(c.pos),q=map.project(shift(c.pos,dir,Math.max(2,mpp*12))),to=Math.atan2(q.x-p.x,p.y-q.y)*180/Math.PI;c.face=c.face===undefined?to:c.face+spin(c.face,to)*ease(200);e.style.transform=`rotate(${c.face}deg)`}
    }
+   if(view!=='nav')tidy();
    if(x-lastLines>300){lastLines=x;mates(!!(gid&&data))}
   };
   requestAnimationFrame(step);
@@ -2538,6 +2561,7 @@ async function keepAwake(want){
    e.classList.toggle('stale',!fresh(a));{const car=steer(id,a);e.classList.toggle('driving',!!car);if(car){slides[id]=null;drift()}else glide(id,[a.lng,a.lat])}
   }
   for(const id in marks)if(!data?.people?.[id]){marks[id].remove();delete marks[id]}
+  tidy();
   if(box.open&&screen==='in'&&on)people();
  }
  // Slide a friend's marker to its new place instead of jumping.
@@ -2549,7 +2573,7 @@ async function keepAwake(want){
   const t0=performance.now();
   const step=x=>{
    if(slides[id]!==run||!marks[id])return;
-   const p=Math.min(1,(x-t0)/1200),e=p*(2-p);m.setLngLat([a.lng+(to[0]-a.lng)*e,a.lat+(to[1]-a.lat)*e]);
+   const p=Math.min(1,(x-t0)/1200),e=p*(2-p);m.setLngLat([a.lng+(to[0]-a.lng)*e,a.lat+(to[1]-a.lat)*e]);tidy();
    if(p<1)requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
