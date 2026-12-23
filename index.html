@@ -118,7 +118,7 @@ svg{display:block;flex:none}
 #tip{display:flex;align-items:center;gap:14px;max-width:min(340px,100%);padding:9px 9px 9px 16px;border-radius:20px;text-align:start;animation:drop .3s var(--glide)}
 [dir=rtl] #tip{padding:9px 16px 9px 9px}
 #tip span{min-width:0}#tip b,#tip small{display:block;overflow:hidden;text-overflow:ellipsis}#tip b{font-weight:600;text-align:start}#tip small{font-size:.9375rem;color:var(--muted)}
-#tip button{flex:none;min-height:44px;padding:0 14px;border-radius:14px;background:var(--field);font-weight:550}
+#tip button{flex:none;min-height:44px;padding:0 14px;border-radius:14px;background:var(--accent);color:var(--on);font-weight:550}
 @media (max-width:699px) and (max-height:760px){#crew:has(#more[aria-expanded=true],#tip:not([hidden]))~.tools{display:none}}
 #friends.in{color:var(--accent)}
 @keyframes pop{from{opacity:0;transform:scale(.6)}}
@@ -154,8 +154,9 @@ svg{display:block;flex:none}
 /* The coloured outline means one thing: this person is sharing their location right now. */
 .face.on{color:var(--text)}.face.on,#faces .face.on,.friend .face.on{box-shadow:inset 0 0 0 4px var(--c),var(--shadow)}
 #group .face:not(.on){background:var(--field)}
-.friend{z-index:2;display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:none;transition:opacity .4s}
+.friend{z-index:2;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;transition:opacity .4s}
 .friend .face{box-shadow:var(--shadow)}
+.friend:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:16px}
 .friend .tagname{max-width:110px;padding:1px 9px;border-radius:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:var(--panel);color:var(--text);box-shadow:var(--shadow);font-size:.8125rem;font-weight:550}
 .friend.stale{opacity:.55}
 @keyframes breathe{50%{opacity:.35}}
@@ -348,7 +349,7 @@ svg{display:block;flex:none}
  </section>
  <div id="crew">
   <div id="faces" role="group" data-l="grp" hidden></div>
-  <div class="card" id="tip" role="status" hidden><span><b id="tipName" dir="auto"></b><small id="tipText"></small></span><button type="button" id="tipOpen" data-t="grpOpen"></button></div>
+  <div class="card" id="tip" role="status" hidden><span><b id="tipName" dir="auto"></b><small id="tipText"></small></span><button type="button" id="tipGo" data-t="grpPlanTo"></button></div>
   <div class="card" id="offer" role="status" hidden><span id="offerText"></span><div><button type="button" id="offerYes" data-t="grpGo"></button><button type="button" id="offerNo" data-t="grpNo"></button></div></div>
  </div>
  <div class="tools">
@@ -409,7 +410,7 @@ const wide=()=>innerWidth>=700;
 const TEXT={
  en:{plan:'Plan a trip',from:'Starting point',to:'Destination',mine:'Use my location',swap:'Swap start and destination',hints:'Suggestions',go:'Get directions',clear:'Clear',edit:'Edit trip',turn:'Next turn',north:'Point map north',look:'Theme and language',lang:'Language',theme:'Theme',zin:'Zoom in',zout:'Zoom out',center:'Center on me',trip:'Trip',grab:'Expand or collapse details',steps:'Directions',by:'Travel by',car:'Drive',foot:'Walk',bike:'Cycle',transit:'Train',future:'Include future lines (not open yet)',grp:'Go together',grpNew:'New group',grpIntro:'Everyone who joins sees each other live on the map. The group closes by itself.',grpName:'Your name',grpHours:'Close the group after',hrs:n=>n===1?'1 hour':n+' hours',grpCreate:'Create and share my location',grpJoinT:'Join the group?',grpJoinInfo:x=>`Everyone in it will see your name and live location until ${x}, or until you leave.`,grpJoin:'Join and share my location',grpNo:'Not now',grpClose:'Close',
   grpNeedName:'Type your name first.',grpGone:'This group has ended, or the link is wrong.',grpFail:'Couldn’t connect. Check your connection and try again.',grpFull:'This group is full.',grpEnded:'The group has ended. Your location is no longer shared.',grpWait:'Connecting…',
-  grpAll:'Show everyone',grpFew:'Show fewer',grpOpen:'Group',grpInvite:'Send the link',grpCopied:'Link copied',grpAlone:'Nobody else is here yet. Send them the link.',grpMsg:'Join my group and see where everyone is:',grpMsgTrip:x=>`I’m heading to ${x}. Join me:`,
+  grpAll:'Show everyone',grpFew:'Show fewer',grpPlanTo:'Plan a trip',grpSpot:n=>`${n}’s location`,grpLost:n=>`${n} stopped sharing. This leads to their last location.`,grpInvite:'Send the link',grpCopied:'Link copied',grpAlone:'Nobody else is here yet. Send them the link.',grpMsg:'Join my group and see where everyone is:',grpMsgTrip:x=>`I’m heading to ${x}. Join me:`,
   grpWith:n=>n===1?'Sharing with 1 person':`Sharing with ${n} people`,grpOnly:'Sharing, nobody else yet',grpPaused:'Paused, your location is hidden',grpLeft:x=>`${x} left`,grpPause:'Pause sharing',grpResume:'Share again',grpMore:'Add an hour',grpLeave:'Leave group',grpEnd:'End for everyone',you:'You',
   grpAway:(d,w)=>`${d} away${w?`, about ${w} walk`:''}`,grpNoLoc:'Not sharing right now',grpSeen:x=>`Last seen ${x} ago`,grpArr:x=>`Arrives ${x}`,grpPlan:x=>`${x} away, hasn’t set off`,grpDone:'Arrived',grpNoTraffic:'without traffic',
   grpCmp:d=>d===0?'Arrives same time as you':'Arrives '+(d>0?mins(d)+' after you':mins(-d)+' before you'),grpHere:n=>`${n} has arrived`,
@@ -433,7 +434,7 @@ const TEXT={
   red:'Red Line',purple:'Purple Line',green:'Green Line',auto:'Match device',white:'White City',orchard:'Orange orchard',dusk:'Jaffa dusk',tide:'Night tide',negev:'Negev',gum:'Bubblegum',news:'Newsprint',blueprint:'Blueprint',neon:'Neon arcade',carmel:'Carmel forest',rain:'Rainy Haifa',cafe:'Café',wine:'Red wine',lilac:'Lilac hour',olive:'Olive grove',reef:'Eilat reef',light:'Light',soft:'Soft dark',dark:'Dark',station:n=>/station$/i.test(n)?n:n+' station',m:'m',km:'km',min:'min',h:'h'},
  he:{plan:'תכנון נסיעה',from:'נקודת מוצא',to:'יעד',mine:'שימוש במיקום שלי',swap:'החלפה בין המוצא ליעד',hints:'הצעות',go:'הצגת מסלול',clear:'ניקוי',edit:'עריכת הנסיעה',turn:'הפנייה הבאה',north:'סיבוב המפה לצפון',look:'ערכת נושא ושפה',lang:'שפה',theme:'ערכת נושא',zin:'הגדלה',zout:'הקטנה',center:'מרכוז על המיקום שלי',trip:'נסיעה',grab:'הרחבה או כיווץ של הפרטים',steps:'הוראות דרך',by:'אופן הנסיעה',car:'רכב',foot:'הליכה',bike:'אופניים',transit:'רכבת',future:'כולל קווים עתידיים (טרם נפתחו)',grp:'נוסעים ביחד',grpNew:'קבוצה חדשה',grpIntro:'כל מי שמצטרף רואה את כולם על המפה בזמן אמת. הקבוצה נסגרת מעצמה.',grpName:'השם שלך',grpHours:'הקבוצה תיסגר אחרי',hrs:n=>n===1?'שעה':n+' שעות',grpCreate:'יצירה ושיתוף המיקום שלי',grpJoinT:'להצטרף לקבוצה?',grpJoinInfo:x=>`כל מי שבקבוצה יראה את השם והמיקום שלך בזמן אמת עד ${x}, או עד ליציאה מהקבוצה.`,grpJoin:'הצטרפות ושיתוף המיקום שלי',grpNo:'לא עכשיו',grpClose:'סגירה',
   grpNeedName:'קודם צריך להקליד שם.',grpGone:'הקבוצה הסתיימה, או שהקישור שגוי.',grpFail:'לא הצלחנו להתחבר. בדקו את החיבור לאינטרנט ונסו שוב.',grpFull:'הקבוצה מלאה.',grpEnded:'הקבוצה הסתיימה. המיקום שלך כבר לא משותף.',grpWait:'מתחברים…',
-  grpAll:'הצגת כולם',grpFew:'הצגת פחות',grpOpen:'קבוצה',grpInvite:'שליחת הקישור',grpCopied:'הקישור הועתק',grpAlone:'עוד אין כאן אף אחד. שלחו את הקישור.',grpMsg:'הצטרפו לקבוצה שלי וראו איפה כולם:',grpMsgTrip:x=>`אני בדרך אל ${x}. בואו איתי:`,
+  grpAll:'הצגת כולם',grpFew:'הצגת פחות',grpPlanTo:'תכנון נסיעה',grpSpot:n=>`המיקום של ${n}`,grpLost:n=>`${n} כבר לא בשיתוף. המסלול מוביל למיקום האחרון.`,grpInvite:'שליחת הקישור',grpCopied:'הקישור הועתק',grpAlone:'עוד אין כאן אף אחד. שלחו את הקישור.',grpMsg:'הצטרפו לקבוצה שלי וראו איפה כולם:',grpMsgTrip:x=>`אני בדרך אל ${x}. בואו איתי:`,
   grpWith:n=>n===1?'משתפים עם אדם אחד':`משתפים עם ${n} אנשים`,grpOnly:'משתפים, עוד אין אף אחד',grpPaused:'בהשהיה, המיקום שלך מוסתר',grpLeft:x=>`נותרו ${x}`,grpPause:'השהיית השיתוף',grpResume:'חזרה לשיתוף',grpMore:'הוספת שעה',grpLeave:'יציאה מהקבוצה',grpEnd:'סיום לכולם',you:'את/ה',
   grpAway:(d,w)=>`במרחק ${d}${w?`, כ־${w} הליכה`:''}`,grpNoLoc:'לא בשיתוף כרגע',grpSeen:x=>`נראה לאחרונה לפני ${x}`,grpArr:x=>`הגעה ב־${x}`,grpPlan:x=>`במרחק ${x}, עוד לא ביציאה`,grpDone:'ביעד',grpNoTraffic:'ללא עומסים',
   grpCmp:d=>d===0?'הגעה יחד איתך':'הגעה '+(d>0?mins(d)+' אחריך':mins(-d)+' לפניך'),grpHere:n=>`${n} כבר ביעד`,
@@ -2011,9 +2012,17 @@ async function keepAwake(want){
   tipFor=null;$('tip').hidden=true;
   if(away)$('me').click(); // back to my own trip by itself, so nobody has to tap while driving
  }
- function visit(id){
-  tipFor=id;fillTip();$('tip').hidden=false;$('tipOpen').hidden=view==='nav';
-  clearTimeout(tipTimer);tipTimer=setTimeout(closeTip,8000);
+ function visit(id,stay){
+  tipFor=id;fillTip();$('tip').hidden=false;$('tipGo').hidden=view==='nav'||!data.at?.[id];
+  clearTimeout(tipTimer);tipTimer=setTimeout(closeTip,stay?12000:8000);
+  if(stay){
+   // Slide the map if the card landed on top of the friend who was tapped.
+   setTimeout(()=>{
+    const c=$('tip').getBoundingClientRect(),m=marks[id]?.getElement().getBoundingClientRect();
+    if(tipFor===id&&m&&view!=='nav'&&m.top<c.bottom+12&&m.bottom>c.top&&m.right>c.left&&m.left<c.right){setFollow(false);map.panBy([0,m.top-c.bottom-20],{duration:calm.matches?0:400})}
+   },320);
+   return;
+  }
   const a=data.at?.[id],to=id===uid?here&&[here.lng,here.lat]:a&&[a.lng,a.lat];
   if(!to)return;
   if(id===uid&&view==='nav'){$('me').click();return}
@@ -2021,7 +2030,37 @@ async function keepAwake(want){
   const f=frame();
   map.easeTo({center:to,zoom:Math.max(map.getZoom(),15.5),offset:[(f.left-f.right)/2,(f.top-f.bottom)/2],duration:calm.matches?0:900});
  }
- $('tipOpen').onclick=()=>{closeTip();open('in')};
+ function tappable(e,id){
+  let x=0,y=0;
+  e.setAttribute('role','button');e.tabIndex=0;
+  e.addEventListener('pointerdown',v=>{x=v.clientX;y=v.clientY});
+  // Without this, the map underneath would also set a point here.
+  e.addEventListener('click',v=>{v.stopPropagation();if(data&&(v.detail===0||Math.hypot(v.clientX-x,v.clientY-y)<8))visit(id,true)});
+  e.addEventListener('keydown',v=>{if(v.key==='Enter'||v.key===' '){v.preventDefault();v.stopPropagation();visit(id,true)}});
+ }
+
+ /* A trip to a friend, which follows them while I'm on the way */
+ let after=null;
+ const spotOf=(id,a)=>{const n=data.people[id].name,x=k=>TEXT[k].grpSpot(n);return place(a.lng,a.lat,{en:x('en'),he:x('he')})};
+ $('tipGo').onclick=()=>{
+  const id=tipFor,a=data?.at?.[id];closeTip();if(!a)return;
+  const from=origin;
+  dropRoute();if(!from){setPoint(false,null);fromMe=true;$('from').value=named(MINE)}
+  setPoint(true,spotOf(id,a));after={id,to:dest,name:data.people[id].name,lost:false};show('browse');
+  if(fromMe)locate(()=>route(true));else route(true);
+ };
+ const toFriend=()=>!!after&&after.to===dest;
+ function keepUp(on){
+  if(!after)return;
+  if(after.to!==dest){after=null;return} // another destination was chosen
+  if(view!=='nav')return;
+  const a=on&&data.at?.[after.id],lost=!a||!fresh(a);
+  if(lost!==after.lost){after.lost=lost;$('note').textContent=t('grpLost',iso(after.name));$('note').hidden=!lost;if(lost)$('spoken').textContent=$('note').textContent}
+  if(lost||walkTo||!here)return;
+  const to=spotOf(after.id,a);
+  if(to.distanceTo(dest)<Math.max(40,here.distanceTo(to)*.04)||Date.now()-last<30000)return;
+  setPoint(true,to);after.to=dest;route(false);
+ }
 
  /* Friends' routes on a shared trip. Each phone works them out from where the friend is, so no route is ever uploaded. */
  const ways={};let drawn='';
@@ -2061,21 +2100,21 @@ async function keepAwake(want){
   keepAwake(view==='nav'||on&&!paused);
   $('friends').classList.toggle('in',on&&!paused);
   $('friends').hidden=view==='nav';
-  faces(on);mates(on);
+  faces(on);mates(on);keepUp(on);
   const from=offer&&data.people[data.trip.from],show_=!!(from&&data.trip.from!==uid&&!onTrip()&&seen!==data.trip.id&&view!=='nav');
   if(show_)$('offerText').textContent=t('grpOffer',iso(from.name),iso(data.trip.label));
   $('offer').hidden=!show_;
-  const could=on&&view==='preview'&&dest&&!paused,shared=could&&onTrip();
+  const could=on&&view==='preview'&&dest&&!paused&&!toFriend(),shared=could&&onTrip();
   $('together').hidden=!could;$('together').disabled=shared;$('together').textContent=shared?t('grpSent'):t('tog')[mode()];
   $('tell').hidden=!(shared&&data.trip.from===uid);
   if(on)for(const [id,p] of others()){
    const a=data.at?.[id];
    if(!a){marks[id]?.remove();delete marks[id];continue}
    if(!marks[id]){
-    marks[id]=marker('friend','<div class="face"></div><div class="tagname" dir="auto"></div>',[a.lng,a.lat],{anchor:'top',offset:[0,-20]});
+    marks[id]=marker('friend','<div class="face"></div><div class="tagname" dir="auto"></div>',[a.lng,a.lat],{anchor:'top',offset:[0,-20]});tappable(marks[id].getElement(),id);
    }
    const e=marks[id].getElement();
-   e.style.setProperty('--c',tint(id));e.firstElementChild.classList.toggle('on',fresh(a));e.firstElementChild.textContent=[...p.name][0].toUpperCase();e.lastElementChild.textContent=p.name;
+   e.style.setProperty('--c',tint(id));e.firstElementChild.classList.toggle('on',fresh(a));e.firstElementChild.textContent=[...p.name][0].toUpperCase();e.lastElementChild.textContent=p.name;e.setAttribute('aria-label',p.name+', '+said(id));
    e.classList.toggle('stale',!fresh(a));glide(id,[a.lng,a.lat]);
   }
   for(const id in marks)if(!data?.people?.[id]){marks[id].remove();delete marks[id]}
