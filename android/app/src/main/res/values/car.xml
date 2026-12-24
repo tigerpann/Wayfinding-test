@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="car_places">Saved places</string>
+    <string name="car_search">Search for a place</string>
+    <string name="car_none">Nothing found</string>
+    <string name="car_no_places">No saved places yet. Add Home and Work in Wayfinder on your phone.</string>
+    <string name="car_end">End</string>
+    <string name="car_allow">Allow location</string>
+    <string name="car_allow_info">Wayfinder needs your location to guide you. Allow it on your phone.</string>
+    <string name="car_offline">No connection. Trying again.</string>
+    <string name="car_channel">In the car</string>
+    <string name="car_on">Wayfinder is on your car screen</string>
+    <string name="car_m">m</string>
+    <string name="car_km">km</string>
+</resources>

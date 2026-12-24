@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="car_places">מקומות שמורים</string>
+    <string name="car_search">חיפוש מקום</string>
+    <string name="car_none">לא נמצא כלום</string>
+    <string name="car_no_places">עוד אין מקומות שמורים. אפשר להוסיף בית ועבודה ב־Wayfinder בטלפון.</string>
+    <string name="car_end">סיום</string>
+    <string name="car_allow">אישור מיקום</string>
+    <string name="car_allow_info">כדי להדריך אתכם, Wayfinder צריכה את המיקום. אשרו אותו בטלפון.</string>
+    <string name="car_offline">אין חיבור. מנסים שוב.</string>
+    <string name="car_channel">ברכב</string>
+    <string name="car_on">Wayfinder מוצגת במסך הרכב</string>
+    <string name="car_m">מ׳</string>
+    <string name="car_km">ק״מ</string>
+</resources>
