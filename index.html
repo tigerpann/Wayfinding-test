@@ -384,7 +384,7 @@ button{-webkit-user-select:none;user-select:none}
 /* Opening: a window fills from the top, the main screen settles into place */
 .fresh>*{animation:rise .34s var(--glide) backwards}.fresh>:nth-child(2){animation-delay:40ms}.fresh>:nth-child(3){animation-delay:80ms}.fresh>:nth-child(4){animation-delay:120ms}.fresh>:nth-child(n+5){animation-delay:160ms}
 #group .members .new{animation:rise .4s var(--spring)}
-.hello .search{animation:drop .5s var(--glide) backwards}.hello .sheet{animation:up .5s var(--glide) backwards}@keyframes up{from{transform:translateY(60px);opacity:0}}
+.hello #seek{animation:drop .5s var(--glide) backwards}.hello .sheet{animation:up .5s var(--glide) backwards}@keyframes up{from{transform:translateY(60px);opacity:0}}
 .hello #account,.hello .tools>*{animation:side .5s var(--spring) backwards;animation-delay:.12s}.hello .tools>:nth-child(3){animation-delay:.17s}.hello .tools>:nth-child(4){animation-delay:.22s}.hello .tools>:nth-child(5){animation-delay:.27s}.hello .tools>:nth-child(6){animation-delay:.32s}
 @keyframes side{from{transform:translateX(calc(70px*var(--dir,1)));opacity:0}}
 /* Icons that answer */
@@ -402,6 +402,14 @@ button{-webkit-user-select:none;user-select:none}
 :is(#group,#acct)[open]{opacity:1;transform:none}
 :is(#group,#acct)::backdrop{opacity:0;transition:opacity .15s,overlay .15s allow-discrete,display .15s allow-discrete}:is(#group,#acct)[open]::backdrop{opacity:1;animation:dim .2s}@keyframes dim{from{opacity:0}}
 #acct .onmap{display:inline-flex;align-items:center;gap:7px;min-height:40px;margin:-6px 0 12px;padding:0 14px 0 10px;border-radius:20px;font-size:.9375rem}[dir=rtl] #acct .onmap{padding:0 10px 0 14px}#acct .onmap svg{width:19px;height:19px;color:var(--accent)}
+/* The small search bar, with my account beside it */
+#seek{display:none;align-items:center;gap:12px;min-height:52px;padding:0 18px 0 16px;border-radius:22px;color:var(--muted);text-align:start}#seek svg{flex:none;width:24px;height:24px;color:var(--accent);transition:transform .3s var(--spring)}#seek:active svg{transform:scale(1.2) rotate(-12deg)}
+#seek span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#seek.set span{color:var(--text);font-weight:550}
+[data-view=browse][data-seek=small] #seek{display:flex}[data-view=browse][data-seek=small] .search{display:none}
+#less{flex:none;width:48px;height:48px;display:grid;place-items:center;border-radius:15px;background:var(--field);color:var(--muted)}#less svg{transition:transform .25s var(--spring)}#less:active svg{transform:translateY(-4px)}
+@media (hover:hover){#seek:hover svg{transform:scale(1.1) rotate(-8deg)}#less:hover{color:var(--accent)}}
+@media (min-width:700px){#seek{grid-area:1/1;align-self:start}}
+@media (max-width:699px){[data-view=browse][data-seek=small] #seek{margin-inline-end:58px}[data-view=browse][data-seek=small] #toprow{margin-top:-60px}[data-view=browse][data-seek=small] #crew{min-height:0}}
 /* Closing: the X answers in red */
 :is(#group,#acct) .topbar .shut:is(:active,.hit){background:#e5383b;color:#fff}:is(#group,#acct) .topbar .shut.hit{transition:none}:is(#group,#acct) .topbar .shut.hit svg{transform:rotate(180deg)}
 /* The account is a side bar, on the side of its button */
@@ -413,7 +421,7 @@ button{-webkit-user-select:none;user-select:none}
 #acct .topbar{margin-bottom:18px}
 #acct.fresh>*{animation:slip .45s var(--glide) backwards;--from:46px}#acct.fresh>:nth-child(2){animation-delay:60ms}#acct.fresh>:nth-child(3){animation-delay:110ms}#acct.fresh>:nth-child(4){animation-delay:160ms}#acct.fresh>:nth-child(n+5){animation-delay:200ms}
 /* Changing the language: each part glides to its new side */
-.turning #f{view-transition-name:search}.turning #sheet{view-transition-name:sheet}.turning .tools{view-transition-name:tools}.turning #account{view-transition-name:account}.turning #faces:not([hidden]){view-transition-name:faces}.turning #themes{view-transition-name:themes}
+.turning body[data-seek=open] #f,.turning body[data-seek=small] #seek{view-transition-name:search}.turning #sheet{view-transition-name:sheet}.turning .tools{view-transition-name:tools}.turning #account{view-transition-name:account}.turning #faces:not([hidden]){view-transition-name:faces}.turning #themes{view-transition-name:themes}
 ::view-transition-group(*){animation-duration:.55s;animation-timing-function:var(--glide,ease)}::view-transition-old(*),::view-transition-new(*){animation-duration:.4s}
 [data-car] .ui,[data-car] dialog,[data-car] #pick{display:none!important}[data-car] .maplibregl-marker{pointer-events:none!important}
 [data-pick] .ui{visibility:hidden}[data-pick] .ui *{visibility:hidden!important;pointer-events:none!important}[data-pick] .maplibregl-marker{pointer-events:none!important}
@@ -430,7 +438,7 @@ button{-webkit-user-select:none;user-select:none}
 #acct .rows .spot{display:flex;align-items:center;gap:12px;flex:1 1 100%;min-height:54px;text-align:start;font-weight:400;font-size:1rem}#acct .rows .spot svg{flex:none;width:22px;height:22px;color:var(--accent)}
 </style>
 </head>
-<body data-view="browse" class="hello">
+<body data-view="browse" data-seek="small" class="hello">
 <div id="map" dir="ltr"></div>
 <div id="aim" aria-hidden="true" hidden></div>
 <div id="pick" class="card" role="group" data-l="pickBtn" hidden><p data-t="pickInfo"></p><div><button type="button" id="pickNo" data-t="back"></button><button type="button" id="pickYes"></button></div></div>
@@ -443,8 +451,9 @@ button{-webkit-user-select:none;user-select:none}
    <button type="button" id="swap" data-l="swap"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4"/></svg></button>
   </div>
   <div id="hints" class="card" role="listbox" data-l="hints" hidden></div>
-  <div class="row"><button id="go" data-t="go"></button><button type="button" id="clear" data-t="clear" hidden></button></div>
+  <div class="row"><button id="go" data-t="go"></button><button type="button" id="clear" data-t="clear" hidden></button><button type="button" id="less" data-l="less"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button></div>
  </form>
+ <button type="button" class="card" id="seek"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><span id="seekText" dir="auto"></span></button>
  <button type="button" class="card" id="summary" data-l="edit"><span id="sumA" dir="auto"></span><svg class="ico flip" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span id="sumB" dir="auto"></span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"/></svg></button>
  <section class="turn" id="turn" data-l="turn" hidden>
   <svg id="arrow" class="arrow" viewBox="0 0 48 48" aria-hidden="true"></svg>
@@ -533,7 +542,7 @@ plc:'Saved places',pickBtn:'Pick on the map',pickInfo:'Move the map to put the p
   grpCmp:d=>d===0?'Arrives same time as you':'Arrives '+(d>0?mins(d)+' after you':mins(-d)+' before you'),grpHere:n=>`${n} has arrived`,
   grpOffer:(n,x)=>`${n} is heading to ${x}`,grpGo:'Join trip',tog:{car:'Drive together',foot:'Walk together',bike:'Cycle together',transit:'Ride together'},grpSent:'Your group can see this trip',grpTell:'Tell them in a message',
   start:'Start',startFoot:'Start walking',startBike:'Start cycling',startHereNow:'Start from my location',now:'Now',reached:x=>`You’re at ${x}`,arrival:'arrival',left:'time left',dist:'distance',end:'End',view:v=>`Switch to ${v} view`,
-  where:'Where to?',whereInfo:'Type a start and destination, or tap the map twice.',rail:'Light rail',othersSoon:'The Purple and Green lines aren’t open yet.',railSoon:'Tap a station to begin. Trips may use lines that aren’t open yet.',
+  seek:'Search for a place',less:'Make smaller',where:'Where to?',whereInfo:'Type a start and destination, or tap the map twice.',rail:'Light rail',othersSoon:'The Purple and Green lines aren’t open yet.',railSoon:'Tap a station to begin. Trips may use lines that aren’t open yet.',
   finding:'Finding a route…',again:'Finding a new route…',wrongWay:'Wrong way',turnBack:'Turn around',leave:(d,t)=>`${d}. Leave now, arrive ${t}.`,noRoute:'No route found',noRouteInfo:'Check your connection or try different places.',offRoute:'You’re off the route. Trying to find a new one…',
   youThere:'You’re there',walkTo:x=>`Walk to ${x}`,yourDest:'your destination',about:(d,t,r)=>`${d}, about ${t}${r?' (estimate)':''}`,board:x=>`Board at ${x}`,change:x=>`Change at ${x}`,getOff:x=>`Get off at ${x}`,toward:(n,x)=>`${n} toward ${x.join(' or ')}`,notOpen:'Not open yet',lineNotOpen:l=>`${l}, not open yet`,stops:(n,t)=>`${n} stop${n>1?'s':''}, about ${t}`,
   leaveNow:'Leave now',leaveAt:'Leave at',arriveBy:'Arrive by',time:'Date and time',
@@ -558,7 +567,7 @@ plc:'מקומות שמורים',pickBtn:'לבחור על המפה',pickInfo:'ה�
   grpCmp:d=>d===0?'הגעה יחד איתך':'הגעה '+(d>0?mins(d)+' אחריך':mins(-d)+' לפניך'),grpHere:n=>`${n} כבר ביעד`,
   grpOffer:(n,x)=>`${n} בדרך אל ${x}`,grpGo:'הצטרפות לנסיעה',tog:{car:'נוסעים ביחד',foot:'הולכים ביחד',bike:'רוכבים ביחד',transit:'ברכבת ביחד'},grpSent:'הקבוצה רואה את הנסיעה הזו',grpTell:'לספר להם בהודעה',
   start:'יוצאים לדרך',startFoot:'מתחילים ללכת',startBike:'מתחילים לרכוב',startHereNow:'יציאה מהמיקום שלי',now:'עכשיו',reached:x=>`הגעתם אל ${x}`,arrival:'הגעה',left:'זמן שנותר',dist:'מרחק',end:'סיום',view:v=>`מעבר לתצוגת ${v}`,
-  where:'לאן נוסעים?',whereInfo:'הקלידו מוצא ויעד, או הקישו פעמיים על המפה.',rail:'הרכבת הקלה',othersSoon:'הקו הסגול והקו הירוק עדיין לא נפתחו.',railSoon:'הקישו על תחנה כדי להתחיל. ייתכן שהמסלול ישתמש בקווים שטרם נפתחו.',
+  seek:'חיפוש מקום',less:'הקטנה',where:'לאן נוסעים?',whereInfo:'הקלידו מוצא ויעד, או הקישו פעמיים על המפה.',rail:'הרכבת הקלה',othersSoon:'הקו הסגול והקו הירוק עדיין לא נפתחו.',railSoon:'הקישו על תחנה כדי להתחיל. ייתכן שהמסלול ישתמש בקווים שטרם נפתחו.',
   finding:'מחפשים מסלול…',again:'מחפשים מסלול חדש…',wrongWay:'כיוון הפוך',turnBack:'הסתובבו לאחור',leave:(d,t)=>`${d}. ביציאה עכשיו תגיעו ב־${t}.`,noRoute:'לא נמצא מסלול',noRouteInfo:'בדקו את החיבור לאינטרנט או נסו מקומות אחרים.',offRoute:'סטיתם מהמסלול. מחפשים מסלול חדש…',
   youThere:'הגעתם',walkTo:x=>`הליכה אל ${x}`,yourDest:'היעד',about:(d,t,r)=>`${d}, כ־${t}${r?' (הערכה)':''}`,board:x=>`עלייה בתחנת ${x}`,change:x=>`החלפה בתחנת ${x}`,getOff:x=>`ירידה בתחנת ${x}`,toward:(n,x)=>`${n} לכיוון ${x.join(' או ')}`,notOpen:'טרם נפתח',lineNotOpen:l=>`${l}, טרם נפתח`,stops:(n,t)=>`${n===1?'תחנה אחת':n+' תחנות'}, כ־${t}`,
   leaveNow:'יציאה עכשיו',leaveAt:'יציאה בשעה',arriveBy:'הגעה עד',time:'תאריך ושעה',
@@ -849,7 +858,7 @@ ready.then(()=>{
  showRail(mode()==='transit');
  // Credits stay one tap away behind the info button.
  setTimeout(()=>document.querySelector('.maplibregl-ctrl-attrib').classList.remove('maplibregl-compact-show'),6000);
- if(!calm.matches&&view==='browse'&&!origin&&!dest&&mode()!=='transit')map.easeTo({...(here&&!handled&&!fromMe?{center:here,zoom:14.5}:{zoom:12}),pitch:38,duration:2200});
+ if(!calm.matches&&view==='browse'&&!origin&&!dest&&mode()!=='transit')map.easeTo({...(here&&!handled?{center:here,zoom:14.5}:{zoom:12}),pitch:38,duration:2200});
 });
 function showRail(on){ready.then(()=>RAIL.forEach(id=>map.setLayoutProperty(id,'visibility',on?'visible':'none')))}
 // Fade the network back while one trip is on show.
@@ -947,18 +956,40 @@ function fitSheet(to=snap){
 new ResizeObserver(()=>{if(!$('sheet').classList.contains('drag'))fitSheet()}).observe($('inner'));
 addEventListener('resize',()=>fitSheet());
 
+// The search is a small bar until it is needed.
+let seeking=false;
+function paintSeek(){document.body.dataset.seek=seeking?'open':'small';$('seekText').textContent=dest?named(dest.names):t('seek');$('seek').classList.toggle('set',!!dest)}
+function seek(on){
+ const f=$('f'),bar=$('seek'),was=(on?bar:f).offsetHeight;
+ closeHints();if(document.body.classList.contains('editing')){document.body.classList.remove('editing');fitSheet('half')}seeking=on;if(!on){document.activeElement?.blur?.();mineFirst()}
+ paintSeek();
+ const now=on?f:bar,to=now.offsetHeight;
+ if(was&&to&&!calm.matches){
+  now.animate([{height:was+'px',overflow:'clip'},{height:to+'px',overflow:'clip'}],{duration:320,easing:'cubic-bezier(.2,.9,.3,1)'});
+  [...now.children].forEach((e,i)=>e.animate([{opacity:0,transform:`translateY(${on?-10:8}px)`},{opacity:1,transform:'none'}],{duration:260,delay:40+i*50,fill:'backwards',easing:'ease-out'}));
+ }
+ onSheet();
+ if(on)$($('from').value?'q':'from').focus({preventScroll:true});
+}
+// A trip starts where I am, unless another start was chosen.
+function mineFirst(){
+ if(CAR||!here||view!=='browse'||dest||origin||fromMe||$('from').value.trim()||document.activeElement===$('from'))return;
+ fromMe=true;$('from').value=named(MINE);show('browse');idle();
+}
 function show(v){
  if(CAR&&view==='nav'&&v!=='nav')tell('idle');
  view=document.body.dataset.view=v;
  document.body.classList.remove('editing');
  const nav=v==='nav',rail=mode()==='transit';
+ if(v!=='browse')seeking=false;else if(origin?!dest:dest&&!fromMe)seeking=true; // one end is still missing
+ paintSeek();
  $('f').hidden=nav;$('summary').hidden=nav;$('turn').hidden=!nav;
  $('plan').hidden=nav;$('live').hidden=!nav;
  $('start').hidden=!(v==='preview'&&!rail);
  $('startText').textContent=t(!fromMe?'startHereNow':mode()==='foot'?'startFoot':mode()==='bike'?'startBike':'start');
  $('steps').hidden=v!=='preview';
  $('strip').hidden=!(v==='preview'&&rail&&$('strip').children.length>1);
- $('clear').hidden=!(dest||origin||fromMe);
+ $('clear').hidden=!(dest||origin);
  $('soon').hidden=$('when').hidden=!rail;$('about').hidden=!rail||v!=='browse';$('stats').hidden=!SHOW.accuracy||v!=='browse';$('traffic').hidden=!SHOW.traffic||v!=='browse'||mode()!=='car';
  $('legend').hidden=!(v==='preview'&&trip?.jams);
  $('note').hidden=true;
@@ -977,7 +1008,7 @@ function puck(){
  dot.setLngLat(here);dot.setRotation(0);
 }
 function setFollow(on){follow=on;$('me').setAttribute('aria-pressed',on&&!!here)}
-const idle=()=>mode()==='transit'?say(t('rail'),$('future').checked?t('railSoon'):lineStatus()+' '+t('othersSoon')):say(t('where'),t('whereInfo'));
+const idle=()=>mode()==='transit'?say(t('rail'),$('future').checked?t('railSoon'):lineStatus()+' '+t('othersSoon')):say(t('where'),t(fromMe?'typeDest':'whereInfo'));
 function dropRoute(){
  job++;busy(false);stopPlay();walkTo=null;
  trip=null;steps=[];arrival=null;
@@ -994,13 +1025,13 @@ function setPoint(end,point){
 function clearTrip(){
  setPoint(true,null);setPoint(false,null);fromMe=false;
  $('q').value=$('from').value='';
- dropRoute();
+ dropRoute();mineFirst();
 }
 // Keep framed content clear of the panels.
 function frame(){
  if(CAR){const [l,t_,r,b]=carArea||[0,0,innerWidth,innerHeight];return{left:l+50,top:t_+60,right:innerWidth-r+50,bottom:innerHeight-b+40}}
  if(wide()){const r=$('sheet').getBoundingClientRect();return lang==='he'?{top:70,bottom:60,left:90,right:Math.round(innerWidth-r.left)+50}:{top:70,bottom:60,left:Math.round(r.right)+50,right:90}}
- const head=view==='preview'?$('summary'):$('f');
+ const head=view==='preview'?$('summary'):seeking?$('f'):$('seek');
  const bar=$('crew'),side=$('faces').hidden?0:52,top=Math.max(head.offsetTop+head.offsetHeight,$('tip').hidden?0:bar.offsetTop+bar.offsetHeight)+62; // leaves room for the pin
  return{top,bottom:Math.max(20,Math.min(sheetH+30,innerHeight-top-80)),left:lang==='he'?76:44+side,right:lang==='he'?44+side:76};
 }
@@ -1484,7 +1515,7 @@ async function freshTimetable(){
    &&n.pats.every(([ids,offs],i)=>ids.length===offs.length&&ids.every(id=>RED.stations[id]&&RED.lines[n.keys[i]].stops.includes(id)));
   if(!fits)return;
   TT=n;showSources();
-  if(view==='browse'&&mode()==='transit'&&!origin&&!dest&&!fromMe)idle();
+  if(view==='browse'&&mode()==='transit'&&!origin&&!dest)idle();
  }catch(e){}
 }
 function lineStatus(){
@@ -1973,7 +2004,7 @@ function gotPlace(pos){
   heading=view==='nav'&&onFootNow()&&compass!==null?compass:Number.isFinite(pos.coords.heading)?pos.coords.heading:null;
   sense(pos.coords);
   dot?riding||dot.setLngLat(here):dot=marker('puck',DOT,here,{rotationAlignment:'map',pitchAlignment:'map'});
-  if(first){$('mine').classList.remove('wait');if(!trip&&!dest)idle();const run=waiting;waiting=[];run.forEach(f=>f())}
+  if(first){$('mine').classList.remove('wait');if(!trip&&!dest)idle();const run=waiting;waiting=[];run.forEach(f=>f());mineFirst()}
   guide();puck();onPlace();
   if(!first&&follow&&Date.now()>settle&&!gliding&&!riding)chase();
 }
@@ -1994,6 +2025,7 @@ function useMine(){
 let picking=null; // while a saved place is being picked, a tap only moves the map
 map.on('click',e=>{
  if(picking){map.easeTo({center:e.lngLat,duration:calm.matches?0:350});return}
+ if(document.body.classList.contains('editing')||view==='browse'&&seeking&&fromMe&&!dest&&!$('q').value.trim()){seek(false);return} // the first tap only puts the search away
  if(view==='nav'||stationTap(e))return;
  choose(!!(fromMe||origin||$('from').value.trim()),place(e.lngLat.lng,e.lngLat.lat,DROPPED));
 });
@@ -2007,6 +2039,8 @@ $('me').addEventListener('click',()=>nudge($('me'),'fly'));
 $('me').onclick=()=>locate(()=>{setFollow(true);chase(17)});
 $('tilt').onclick=()=>map.easeTo(map.getPitch()>10?{pitch:0,bearing:0,duration:900}:{pitch:62,bearing:-18,duration:1100});
 $('summary').onclick=()=>{document.body.classList.add('editing');fitSheet('peek');$('q').focus()};
+$('seek').onclick=()=>seek(true);
+$('less').onclick=()=>seek(false);
 $('mode').onchange=()=>{
  const rail=mode()==='transit',ready2=dest&&(origin||fromMe);
  $('mode').style.setProperty('--m',['car','foot','bike','transit'].indexOf(mode()));
@@ -2024,16 +2058,18 @@ $('whenType').onchange=()=>{
 function replan(){if(mode()==='transit'&&dest&&(origin||fromMe)){dropRoute();route(true)}}
 $('whenTime').onchange=replan;
 $('mine').onclick=()=>{closeHints();useMine()};
-$('from').oninput=()=>{fromMe=false;setPoint(false,null);if(trip||view!=='browse')dropRoute();show('browse');idle();suggest(false)};
-$('q').oninput=()=>{setPoint(true,null);if(trip||view!=='browse')dropRoute();show('browse');idle();suggest(true)};
+$('from').oninput=()=>{seeking=true;fromMe=false;setPoint(false,null);if(trip||view!=='browse')dropRoute();show('browse');idle();suggest(false)};
+$('q').oninput=()=>{seeking=true;setPoint(true,null);if(trip||view!=='browse')dropRoute();show('browse');idle();suggest(true)};
 let spins=0;
 $('swap').onclick=()=>{
  closeHints();
- if(fromMe){say(t('swapFail'),t('swapFailInfo'));return}
+ if(fromMe&&!here){say(t('swapFail'),t('swapFailInfo'));return}
  $('swap').firstElementChild.style.transform=`rotate(${++spins*180}deg)`;
- const a=origin,b=dest,ta=$('from').value,tb=$('q').value;
- dropRoute();setPoint(false,b);setPoint(true,a);$('from').value=tb;$('q').value=ta;show('browse');
- if(origin&&dest)route(true);else idle();
+ const a=fromMe?place(here.lng,here.lat,MINE):origin,b=dest,ta=$('from').value,tb=$('q').value;
+ seeking=true;fromMe=false;dropRoute();
+ if(b?.names===MINE){setPoint(false,null);fromMe=true;$('from').value=named(MINE)}else{setPoint(false,b);$('from').value=tb}
+ setPoint(true,a);$('q').value=ta;show('browse');
+ if((origin||fromMe)&&dest)route(true);else idle();
 };
 $('clear').onclick=()=>{closeHints();clearTrip();idle()};
 $('start').onclick=()=>{
@@ -2216,7 +2252,7 @@ function setLang(to,save){
  if(styled)labelMap();
  document.querySelectorAll('.maplibregl-popup').forEach(p=>p.remove());
  closeHints();
- if(fromMe)$('from').value=named(MINE);else if(origin)$('from').value=named(origin.names);
+ paintSeek();if(fromMe)$('from').value=named(MINE);else if(origin)$('from').value=named(origin.names);
  if(dest)$('q').value=named(dest.names);
  if(view==='nav'){guide();return}
  if(trip){dropRoute();route(true)}else idle();
@@ -3589,6 +3625,7 @@ async function keepAwake(want){
    else if(!$('themes').hidden)openThemes(false);
    else if(!$('hints').hidden)closeHints();
    else if(!$('tip').hidden)closeTip();
+   else if(document.body.classList.contains('editing')||view==='browse'&&seeking)seek(false);
    else if(view==='preview'){clearTrip();idle()}
    else return false;
    return true;
