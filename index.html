@@ -402,6 +402,19 @@ button{-webkit-user-select:none;user-select:none}
 :is(#group,#acct)[open]{opacity:1;transform:none}
 :is(#group,#acct)::backdrop{opacity:0;transition:opacity .15s,overlay .15s allow-discrete,display .15s allow-discrete}:is(#group,#acct)[open]::backdrop{opacity:1;animation:dim .2s}@keyframes dim{from{opacity:0}}
 #acct .onmap{display:inline-flex;align-items:center;gap:7px;min-height:40px;margin:-6px 0 12px;padding:0 14px 0 10px;border-radius:20px;font-size:.9375rem}[dir=rtl] #acct .onmap{padding:0 10px 0 14px}#acct .onmap svg{width:19px;height:19px;color:var(--accent)}
+/* Closing: the X answers in red */
+:is(#group,#acct) .topbar .shut:is(:active,.hit){background:#e5383b;color:#fff}:is(#group,#acct) .topbar .shut.hit{transition:none}:is(#group,#acct) .topbar .shut.hit svg{transform:rotate(180deg)}
+/* The account is a side bar, on the side of its button */
+#acct{inset-block:0;inset-inline:auto 0;margin:0;width:min(400px,calc(100vw - 44px));height:100dvh;max-height:none;border-radius:0;border-start-start-radius:28px;border-end-start-radius:28px;
+ padding:calc(18px + env(safe-area-inset-top,0px)) 22px calc(22px + env(safe-area-inset-bottom,0px));overscroll-behavior:contain;opacity:1;transform:translateX(calc(106%*var(--dir,1)));
+ transition:transform .3s cubic-bezier(.5,0,.8,.4),overlay .3s allow-discrete,display .3s allow-discrete}
+#acct[open]{animation:drawer .42s var(--glide)}@keyframes drawer{from{transform:translateX(calc(106%*var(--dir,1)))}}
+#acct::backdrop{transition-duration:.3s}#acct[open]::backdrop{animation-duration:.35s}
+#acct .topbar{margin-bottom:18px}
+#acct.fresh>*{animation:slip .45s var(--glide) backwards;--from:46px}#acct.fresh>:nth-child(2){animation-delay:60ms}#acct.fresh>:nth-child(3){animation-delay:110ms}#acct.fresh>:nth-child(4){animation-delay:160ms}#acct.fresh>:nth-child(n+5){animation-delay:200ms}
+/* Changing the language: each part glides to its new side */
+.turning #f{view-transition-name:search}.turning #sheet{view-transition-name:sheet}.turning .tools{view-transition-name:tools}.turning #account{view-transition-name:account}.turning #faces:not([hidden]){view-transition-name:faces}.turning #themes{view-transition-name:themes}
+::view-transition-group(*){animation-duration:.55s;animation-timing-function:var(--glide,ease)}::view-transition-old(*),::view-transition-new(*){animation-duration:.4s}
 [data-car] .ui,[data-car] dialog,[data-car] #pick{display:none!important}[data-car] .maplibregl-marker{pointer-events:none!important}
 [data-pick] .ui{visibility:hidden}[data-pick] .ui *{visibility:hidden!important;pointer-events:none!important}[data-pick] .maplibregl-marker{pointer-events:none!important}
 #aim{position:fixed;z-index:3;left:50%;top:50%;width:40px;height:50px;margin:-48px 0 0 -20px;color:var(--accent);pointer-events:none}#aim svg{display:block;transition:transform .2s var(--spring);filter:drop-shadow(0 4px 5px rgb(var(--shade)/.35))}#aim.up svg{transform:translateY(-9px)}
@@ -2208,7 +2221,18 @@ function setLang(to,save){
  if(view==='nav'){guide();return}
  if(trip){dropRoute();route(true)}else idle();
 }
-for(const b of $('langs').children)b.onclick=()=>{setLang(b.dataset.lang,true);openThemes(true)};
+let turning=false;
+for(const b of $('langs').children)b.onclick=()=>{
+ if(turning||b.dataset.lang===lang)return;
+ const go=()=>{setLang(b.dataset.lang,true);if(!$('themes').hidden)openThemes(true)};
+ if(calm.matches||!document.startViewTransition){go();return}
+ turning=true;for(const x of $('langs').children)x.setAttribute('aria-checked',x===b);
+ setTimeout(()=>{
+  const all=document.documentElement;all.classList.add('turning');
+  const end=()=>{all.classList.remove('turning');turning=false};
+  document.startViewTransition(go).finished.then(end,end);
+ },280);
+};
 let saved='auto';try{saved=localStorage.getItem('theme')||'auto'}catch(e){}
 setTheme(saved);
 let tongue=/^(he|iw)/.test(navigator.language)?'he':'en';try{tongue=localStorage.getItem('lang')||tongue}catch(e){}
@@ -2959,7 +2983,7 @@ async function keepAwake(want){
  function topbar(win,close,back){
   const h=win.querySelector('h2'),head=el('div',undefined,'topbar'),icon=(name,path,go,cls)=>{const b=button('',go,cls);b.innerHTML='<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg>';b.setAttribute('aria-label',t(name));return b};
   if(back)head.append(icon('back','M15 5l-7 7 7 7',back,'flip'));
-  h.replaceWith(head);head.append(h,icon('grpClose','M6 6l12 12M18 6L6 18',close,'shut'));
+  h.replaceWith(head);head.append(h,icon('grpClose','M6 6l12 12M18 6L6 18',b=>{if(b.classList.contains('hit'))return;b.classList.add('hit');setTimeout(close,calm.matches?0:170)},'shut'));
  }
  // What is in a window comes in one after the other, only when it opens.
  for(const win of [$('group'),$('acct')]){let timer;new MutationObserver(()=>{if(!win.open)return;win.classList.add('fresh');clearTimeout(timer);timer=setTimeout(()=>win.classList.remove('fresh'),650)}).observe(win,{attributes:true,attributeFilter:['open']})}
@@ -3120,6 +3144,10 @@ async function keepAwake(want){
    throw 0;
   }finally{URL.revokeObjectURL(url)}
  }
+ // A swipe towards the edge closes the side bar.
+ let swipe=null;
+ abox.addEventListener('touchstart',e=>{swipe=e.touches.length===1&&!e.target.closest('input')?[e.touches[0].clientX,e.touches[0].clientY]:null},{passive:true});
+ abox.addEventListener('touchend',e=>{if(!swipe)return;const x=(e.changedTouches[0].clientX-swipe[0])*(lang==='he'?-1:1),y=Math.abs(e.changedTouches[0].clientY-swipe[1]);swipe=null;if(x>70&&x>2*y)abox.close()},{passive:true});
  function openAcct(){
   acctScreen=!acct?'in':acct.name?'home':'me';acctNote=acct&&acct.saved===false?'acctNoSave':'';draft=null;ready_=!!fb&&ready_;drawAcct();
   if(!abox.open){abox.tabIndex=-1;abox.showModal();abox.focus()}
