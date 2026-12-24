@@ -58,6 +58,14 @@ public class CarMapTest {
         });
     }
 
+    private static boolean drawn(ImageReader reader, String name) {
+        try {
+            return save(reader, name) > 30;
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
+
     private static int save(ImageReader reader, String name) throws Exception {
         Image image = null;
         for (int i = 0; i < 40 && image == null; i++) {
@@ -108,8 +116,9 @@ public class CarMapTest {
         send("place", "{\"lat\":32.0726,\"lng\":34.7916,\"accuracy\":6}");
         waitFor("the page is ready", 90, () -> last("ready") != null);
         send("place", "{\"lat\":32.0726,\"lng\":34.7916,\"accuracy\":6}");
-        Thread.sleep(9000);
-        assertTrue("the map is blank", save(reader, "car-1-map") > 8);
+        waitFor("the map is drawn", 90, () -> drawn(reader, "car-1-map"));
+        Thread.sleep(8000);
+        drawn(reader, "car-1-map");
 
         send("search", "{\"text\":\"Habima\"}");
         Thread.sleep(6000);
@@ -117,7 +126,7 @@ public class CarMapTest {
 
         send("go", "{\"lat\":32.0929,\"lng\":34.8245,\"name\":\"Bialik\"}");
         waitFor("the first turn", 60, () -> last("nav") != null);
-        Thread.sleep(6000);
+        Thread.sleep(15000);
         save(reader, "car-2-drive");
         Turn turn = new Turn(last("nav"), null);
         main(turn::trip);
@@ -137,8 +146,9 @@ public class CarMapTest {
             map.show(second.getSurface(), 800, 480, 160);
             map.area(new Rect(300, 10, 780, 470));
         });
-        Thread.sleep(6000);
-        assertTrue("blank after coming back", save(second, "car-4-back") > 8);
+        waitFor("drawn after coming back", 60, () -> drawn(second, "car-4-back"));
+        Thread.sleep(8000);
+        drawn(second, "car-4-back");
 
         send("stop", "{}");
         waitFor("the trip ends", 15, () -> last("idle") != null);

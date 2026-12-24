@@ -7,6 +7,7 @@ import static org.junit.Assert.assertTrue;
 import android.content.Intent;
 import android.net.Uri;
 import androidx.car.app.CarContext;
+import androidx.car.app.HandshakeInfo;
 import androidx.car.app.Screen;
 import androidx.car.app.model.ListTemplate;
 import androidx.car.app.model.SearchTemplate;
@@ -40,6 +41,7 @@ public class CarScreensTest {
         CarMap.site = "about:blank";
         InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
             TestCarContext car = TestCarContext.createCarContext(ApplicationProvider.getApplicationContext());
+            car.updateHandshakeInfo(new HandshakeInfo("test", 6));
             CarSession session = new CarSession();
             SessionController controller = new SessionController(session, car, new Intent());
             controller.moveToState(Lifecycle.State.STARTED);
