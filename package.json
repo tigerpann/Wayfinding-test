@@ -1,7 +1,7 @@
 {
   "name": "wayfinder-android",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.3.0",
   "description": "The Android app around the Wayfinder website",
   "dependencies": {
     "@capacitor/android": "8.7.2",
