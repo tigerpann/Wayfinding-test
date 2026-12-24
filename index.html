@@ -522,6 +522,8 @@ const THEMES={
   map:{land:'#2a626d',built:'#306974',water:'#174a68',park:'#2e6f62',sand:'#67785f',road:'#559099',major:'#6fa5a8',casing:'#1d525d',path:'#487f89',building:'#3a7580',label:'#effcfa',edge:'#1f5560'}}
 };
 let onPref=()=>{},onSheet=()=>{};
+// Put away for now, nothing removed. Change to true to bring one back.
+const SHOW={traffic:false,accuracy:false};
 let theme=THEMES.white,choice='auto';
 const systemDark=matchMedia('(prefers-color-scheme:dark)');
 function setTheme(id,save){
@@ -847,7 +849,7 @@ function show(v){
  $('steps').hidden=v!=='preview';
  $('strip').hidden=!(v==='preview'&&rail&&$('strip').children.length>1);
  $('clear').hidden=!(dest||origin||fromMe);
- $('soon').hidden=$('when').hidden=!rail;$('about').hidden=!rail||v!=='browse';$('stats').hidden=v!=='browse';$('traffic').hidden=v!=='browse'||mode()!=='car';
+ $('soon').hidden=$('when').hidden=!rail;$('about').hidden=!rail||v!=='browse';$('stats').hidden=!SHOW.accuracy||v!=='browse';$('traffic').hidden=!SHOW.traffic||v!=='browse'||mode()!=='car';
  $('legend').hidden=!(v==='preview'&&trip?.jams);
  $('note').hidden=true;
  $('from').parentNode.classList.toggle('set',!!(origin||fromMe));
@@ -1028,7 +1030,7 @@ async function liveRoute(a,b,plain){
 }
 async function streetRoute(by,a,b){
  liveNote='';
- if(by==='car'&&liveKey)try{return await liveRoute(a,b)}catch(e){liveNote=liveNote||'liveDown'}
+ if(by==='car'&&liveKey&&SHOW.traffic)try{return await liveRoute(a,b)}catch(e){liveNote=liveNote||'liveDown'}
  const p=ll=>ll.lng+','+ll.lat,url=`https://routing.openstreetmap.de/routed-${by}/route/v1/driving/${p(a)};${p(b)}?steps=true&overview=full&geometries=geojson`;
  const way=by==='car'?carWay():null;
  if(way!==null)try{
