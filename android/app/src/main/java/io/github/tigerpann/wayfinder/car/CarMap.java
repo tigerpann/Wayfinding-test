@@ -114,6 +114,7 @@ public class CarMap {
         } else {
             display.resize(width, height, dpi);
             display.setSurface(surface);
+            send("shown", null);
         }
         area = new Rect(0, 0, width, height);
         sendArea();

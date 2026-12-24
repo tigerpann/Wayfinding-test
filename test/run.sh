@@ -8,15 +8,16 @@ adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 P=io.github.tigerpann.wayfinder
 adb shell cat /proc/meminfo | head -3 > ../out/memory.txt
 ok=yes
-for T in CarScreensTest; do
+for T in CarScreensTest CarMapTest; do
   timeout 420 adb shell am instrument -w -r -e class $P.car.$T -e site "http://localhost:8099/?car=1" $P.test/androidx.test.runner.AndroidJUnitRunner | tee ../out/$T.txt
   grep -q "^OK (" ../out/$T.txt || ok=no
   adb shell cat /proc/meminfo | sed -n 3p >> ../out/memory.txt
 done
 # the first start of a new process is the hard one, so do that many times
-for i in 1 2 3 4; do
+for i in 1 2 3 4 5 6; do
   timeout 70 adb shell am instrument -w -e rounds 1 -e class $P.car.CarOpenTest -e site "http://localhost:8099/?car=1" $P.test/androidx.test.runner.AndroidJUnitRunner >> ../out/fresh.txt
 done
+grep -q 'Failures: [1-9]\|crashed' ../out/fresh.txt && ok=no
 adb pull /sdcard/Android/data/$P/files ../out/car || true
 # the phone app itself, with the live website
 adb emu geo fix 34.7916 32.0726
