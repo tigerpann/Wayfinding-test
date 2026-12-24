@@ -463,7 +463,7 @@ plc:'Saved places',plcHome:'Home',plcWork:'Work',plcOther:'Other',plcAddHome:'Ad
   aboutTitle:'Where this information comes from',sources:[['Red Line','Official timetable from the Ministry of Transport feed of {feed}, valid until {until}. It refreshes by itself. These are planned times, not live ones, so delays and changes don’t show.'],['Purple Line','Not open. News reports in December 2026 gave June 2028 as the planned opening. The route is from government map data dated 2021 and 2024.'],['Green Line','Not open. The plan published in February 2025 was 2028 for the south and mid-2030 for the north. The route is from government map data dated 2021 and may have changed.'],['Reaching the platform','We allow 2½ minutes to reach an underground platform and 1½ to leave it. These are our estimates. The ten underground stations come from government data.'],['Names','English names of Purple and Green stations are our own translations.'],['Streets and addresses','OpenStreetMap, which is kept up to date by volunteers.']],
   walkOnly:'No trains right now, so walking is quicker.',
   noTraffic:'Traffic isn’t included, so allow extra time.',learned:'Adjusted from your past trips.',withTraffic:'Includes live traffic.',slower:x=>`${x} slower than usual.`,quicker:x=>`${x} quicker than usual.`,
-  liveTitle:on=>on?'Live traffic: on':'Live traffic: off',liveHelp:'Paste a public Mapbox key (it starts with pk.) to include live traffic in driving times. The key is saved only on this device.',liveKey:'Mapbox public key',liveSave:'Turn on',liveOff:'Turn off and delete the key',liveOn:'Driving times and routes come from Mapbox and refresh every 3 minutes while you drive. Always follow the road and its signs over the app.',keySecret:'That is a secret key. Don’t use it here. Use the public one, which starts with pk.',keyWrong:'That doesn’t look like a public key. It should start with pk.',keyRefused:'Mapbox didn’t accept the key, so this time doesn’t include traffic.',liveDown:'Live traffic didn’t answer, so this time doesn’t include it.',legend:['Clear','Slow','Heavy','Jammed'],took:(p,a)=>`The app said ${p}. It took ${a}.`,
+  liveTitle:on=>on?'Live traffic: on':'Live traffic: off',liveHelp:'Paste your TomTom key to include live traffic in driving times. The key is saved only on this device.',liveKey:'TomTom key',liveSave:'Turn on',liveOff:'Turn off and delete the key',liveOn:'Driving routes and times come from TomTom, which gets the start and end of each drive. They refresh every 3 minutes while you drive. Always follow the road and its signs over the app.',keySecret:'That’s a Mapbox key. This needs one from TomTom.',keyWrong:'That doesn’t look like a TomTom key. It’s one long mix of letters and numbers.',keyRefused:'TomTom didn’t accept the key, so this time doesn’t include traffic.',keyLimit:'The free TomTom requests are used up for now, so this time doesn’t include traffic.',liveDown:'Live traffic didn’t answer, so this time doesn’t include it.',legend:['Clear','Slow','Heavy','Jammed'],took:(p,a)=>`The app said ${p}. It took ${a}.`,
   statsTitle:'How accurate has the app been for you?',statsNone:'Finish a walk, ride or drive with Start, and the app will compare its time with yours. After 3 trips it starts adjusting to you.',statRow:(m,n,off)=>`${m}: ${n} trip${n>1?'s':''}, off by ${off} on average.`,statFast:p=>`You’re quicker than standard, so the app now takes ${p}% off.`,statSlow:p=>`You take longer than standard, so the app now adds ${p}%.`,statSame:'Standard times fit you well.',statMore:n=>`${n} more to start adjusting.`,statKept:'This history stays on this device.',statClear:'Delete trip history',onFoot:' on foot',walkBetter:'Walking is as quick as the train here.',preview:'Preview only: this trip isn’t available yet, and the time is a rough estimate.',shabbat:'The Red Line is probably not running now, because of Shabbat.',noWait:'Waiting time not included.',far:' It includes a long walk, so the train may not suit this trip.',
   startHere:'Start here',goHere:'Go here',destSet:'Destination set',destSetInfo:'Now choose where you’re starting from.',startSet:'Start set',startSetInfo:'Now choose where you’re going.',arrived:'You have arrived',spoken:(d,a)=>`In ${d}: ${a}`,
   noGeo:'No location available',noGeoInfo:'This browser can’t share your location. Type a starting point instead.',locating:'Finding your location…',locatingInfo:'Or type a starting point instead.',geoFail:'Location is unavailable',geoFailInfo:'Type a starting point instead.',typeDest:'Type a destination or tap the map.',
@@ -488,7 +488,7 @@ plc:'מקומות שמורים',plcHome:'בית',plcWork:'עבודה',plcOther:'
   aboutTitle:'מאיפה המידע',sources:[['הקו האדום','לוח הזמנים הרשמי מקובץ הנתונים של משרד התחבורה מ־{feed}, בתוקף עד {until}. הוא מתעדכן מעצמו. אלה זמנים מתוכננים ולא זמן אמת, ולכן עיכובים ושינויים לא מופיעים.'],['הקו הסגול','טרם נפתח. לפי דיווחים מדצמבר 2026, הפתיחה מתוכננת ליוני 2028. התוואי לקוח מנתוני מיפוי ממשלתיים מ־2021 ומ־2024.'],['הקו הירוק','טרם נפתח. לפי התוכנית שפורסמה בפברואר 2025, החלק הדרומי ייפתח ב־2028 והצפוני באמצע 2030. התוואי לקוח מנתוני מיפוי ממשלתיים מ־2021 וייתכן שהשתנה.'],['הדרך לרציף','אנחנו מוסיפים שתי דקות וחצי לירידה לרציף תת־קרקעי ודקה וחצי ליציאה ממנו. אלה הערכות שלנו. עשר התחנות התת־קרקעיות לקוחות מנתונים ממשלתיים.'],['שמות','השמות באנגלית של תחנות הקו הסגול והקו הירוק הם תרגום שלנו.'],['רחובות וכתובות','OpenStreetMap, שמתעדכן על ידי מתנדבים.']],
   walkOnly:'אין רכבות כרגע, ולכן מהיר יותר ללכת.',
   noTraffic:'הזמן לא כולל עומסי תנועה, לכן קחו מרווח.',learned:'מותאם לפי הנסיעות הקודמות שלכם.',withTraffic:'כולל עומסי תנועה בזמן אמת.',slower:x=>`${x} יותר מהרגיל.`,quicker:x=>`${x} פחות מהרגיל.`,
-  liveTitle:on=>on?'תנועה בזמן אמת: פועל':'תנועה בזמן אמת: כבוי',liveHelp:'הדביקו מפתח ציבורי של Mapbox (מתחיל ב־pk.) כדי לכלול עומסי תנועה בזמני הנהיגה. המפתח נשמר רק במכשיר הזה.',liveKey:'מפתח ציבורי של Mapbox',liveSave:'הפעלה',liveOff:'כיבוי ומחיקת המפתח',liveOn:'זמני הנהיגה והמסלולים מגיעים מ־Mapbox ומתעדכנים כל 3 דקות בזמן הנהיגה. הדרך והתמרורים תמיד קודמים לאפליקציה.',keySecret:'זה מפתח סודי, אל תשתמשו בו כאן. השתמשו במפתח הציבורי שמתחיל ב־pk.',keyWrong:'זה לא נראה כמו מפתח ציבורי. הוא אמור להתחיל ב־pk.',keyRefused:'Mapbox לא קיבל את המפתח, ולכן הזמן לא כולל עומסים.',liveDown:'שירות התנועה לא ענה, ולכן הזמן לא כולל עומסים.',legend:['פנוי','איטי','עמוס','פקק'],took:(p,a)=>`האפליקציה אמרה ${p}. בפועל: ${a}.`,
+  liveTitle:on=>on?'תנועה בזמן אמת: פועל':'תנועה בזמן אמת: כבוי',liveHelp:'הדביקו את מפתח ה־TomTom שלכם כדי לכלול עומסי תנועה בזמני הנהיגה. המפתח נשמר רק במכשיר הזה.',liveKey:'מפתח TomTom',liveSave:'הפעלה',liveOff:'כיבוי ומחיקת המפתח',liveOn:'מסלולי הנהיגה והזמנים מגיעים מ־TomTom, שמקבלת את נקודות ההתחלה והסיום של כל נסיעה. הם מתעדכנים כל 3 דקות בזמן הנהיגה. הדרך והתמרורים תמיד קודמים לאפליקציה.',keySecret:'זה מפתח של Mapbox. כאן צריך מפתח של TomTom.',keyWrong:'זה לא נראה כמו מפתח TomTom. המפתח הוא רצף ארוך של אותיות ומספרים.',keyRefused:'TomTom לא קיבלה את המפתח, ולכן הזמן לא כולל עומסים.',keyLimit:'הבקשות החינמיות ל־TomTom נגמרו בינתיים, ולכן הזמן לא כולל עומסים.',liveDown:'שירות התנועה לא ענה, ולכן הזמן לא כולל עומסים.',legend:['פנוי','איטי','עמוס','פקק'],took:(p,a)=>`האפליקציה אמרה ${p}. בפועל: ${a}.`,
   statsTitle:'כמה האפליקציה דייקה אצלכם?',statsNone:'סיימו הליכה, רכיבה או נסיעה עם כפתור ההתחלה, והאפליקציה תשווה בין הזמן שלה לזמן שלכם. אחרי 3 פעמים היא תתחיל להתאים את עצמה.',statRow:(m,n,off)=>`${m}: ${n===1?'פעם אחת':n+' פעמים'}, סטייה ממוצעת ${off}.`,statFast:p=>`אתם מהירים מהרגיל, לכן האפליקציה מורידה ${p}% מהזמן.`,statSlow:p=>`לוקח לכם יותר זמן מהרגיל, לכן האפליקציה מוסיפה ${p}%.`,statSame:'הזמנים הרגילים מתאימים לכם.',statMore:n=>`עוד ${n} כדי להתחיל להתאים.`,statKept:'ההיסטוריה נשמרת רק במכשיר הזה.',statClear:'מחיקת ההיסטוריה',onFoot:' ברגל',walkBetter:'כאן ההליכה מהירה לפחות כמו הרכבת.',preview:'תצוגה מקדימה בלבד: הנסיעה עדיין לא אפשרית, והזמן הוא הערכה גסה.',shabbat:'הקו האדום כנראה לא פועל עכשיו בגלל השבת.',noWait:'לא כולל זמן המתנה.',far:' המסלול כולל הליכה ארוכה, ולכן ייתכן שהרכבת לא מתאימה לנסיעה הזו.',
   startHere:'יציאה מכאן',goHere:'נסיעה לכאן',destSet:'היעד נבחר',destSetInfo:'עכשיו בחרו מאיפה יוצאים.',startSet:'נקודת המוצא נבחרה',startSetInfo:'עכשיו בחרו לאן נוסעים.',arrived:'הגעתם ליעד',spoken:(d,a)=>`בעוד ${d}: ${a}`,
   noGeo:'המיקום לא זמין',noGeoInfo:'הדפדפן לא יכול לשתף את המיקום. הקלידו נקודת מוצא.',locating:'מאתרים את המיקום שלכם…',locatingInfo:'אפשר גם להקליד נקודת מוצא.',geoFail:'המיקום לא זמין',geoFailInfo:'הקלידו נקודת מוצא במקום.',typeDest:'הקלידו יעד או הקישו על המפה.',
@@ -541,7 +541,7 @@ const THEMES={
 };
 let onPref=()=>{},onSheet=()=>{},savedHints=()=>[];
 // Put away for now, nothing removed. Change to true to bring one back.
-const SHOW={traffic:false,accuracy:false};
+const SHOW={traffic:true,accuracy:false};
 let theme=THEMES.white,choice='auto';
 const systemDark=matchMedia('(prefers-color-scheme:dark)');
 function setTheme(id,save){
@@ -1014,9 +1014,10 @@ function showStats(){
  const b=el('button',t('statClear'));b.type='button';b.onclick=()=>{log=[];try{localStorage.removeItem('trips')}catch(e){}showStats()};box.append(b);
 }
 
-/* ---------- Live traffic (Mapbox) ---------- */
+/* ---------- Live traffic (TomTom, or Mapbox) ---------- */
+const LIVE='tomtom'; // or 'mapbox'
 // The key belongs to the person using the app and stays on their device. It is never part of this file.
-let liveKey='';try{liveKey=localStorage.getItem('mapbox')||''}catch(e){}
+let liveKey='';try{liveKey=localStorage.getItem(LIVE)||''}catch(e){}
 // Clear what the old traffic test left on this device.
 try{localStorage.removeItem('test-here');localStorage.removeItem('test-rows')}catch(e){}
 let liveNote='';
@@ -1027,6 +1028,60 @@ function clearColor(){
  return hi-lo>40&&hi===r?(theme.dark?'#4fce8d':'#1f9d62'):theme.accent;
 }
 const JAM=()=>({low:clearColor(),unknown:clearColor(),moderate:'#f2a516',heavy:'#e2502f',severe:'#8e1329'});
+// Turn the traffic on each little piece into stretches along the whole route.
+function stretches(c,levels){
+ const at=measure(c),len=at.at(-1)||1,out=[];
+ levels.forEach((l,i)=>{const level=l==='unknown'?'low':l;if(out.at(-1)?.level!==level)out.push({from:at[i]/len,level})});
+ return out;
+}
+// TomTom's name for each move, in the words the rest of the app uses.
+function tomtomMove(x){
+ const m=x.maneuver||'',a=x.turnAngleInDecimalDegrees||0,lean=(flat='straight')=>a<-10?'slight left':a>10?'slight right':flat;
+ if(m.startsWith('ARRIVE')||m.startsWith('WAYPOINT'))return['arrive',''];
+ if(m==='DEPART')return['depart',''];
+ if(m.startsWith('ROUNDABOUT'))return['roundabout',''];
+ if(m.includes('UTURN'))return['turn','uturn'];
+ const side=m.endsWith('LEFT')?'left':m.endsWith('RIGHT')?'right':'';
+ if(m.startsWith('TURN_'))return['turn',side];
+ if(m.startsWith('SHARP_'))return['turn','sharp '+side];
+ if(side)return['fork','slight '+side]; // keep, bear, motorway exits
+ if(m==='TAKE_EXIT')return['off ramp',lean('slight right')];
+ if(m==='ENTRANCE_RAMP'||m.startsWith('ENTER_'))return['on ramp',lean()];
+ return['continue',m==='STRAIGHT'?'straight':''];
+}
+function roadNumber(n){
+ if(!n)return'';
+ if(!/^\d+$/.test(n))return n;
+ const he='כביש '+n;roads[he]='Road '+n;return he;
+}
+async function tomtomRoute(a,b,plain){
+ const way=plain?null:carWay();
+ const u=new URLSearchParams({key:liveKey,traffic:'true',travelMode:'car',routeType:'fastest',computeTravelTimeFor:'all',sectionType:'traffic',instructionsType:'coded'});
+ if(way!==null)u.set('vehicleHeading',(way%360+360)%360);
+ const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),7000);let d;
+ try{
+  const r=await fetch(`https://api.tomtom.com/routing/1/calculateRoute/${a.lat},${a.lng}:${b.lat},${b.lng}/json?${u}`,{signal:stop.signal});
+  if(r.status===401||r.status===403){liveNote='keyRefused';throw 0}
+  if(r.status===429){liveNote='keyLimit';throw 0}
+  if(!r.ok){if(way!==null&&r.status===400)return await tomtomRoute(a,b,true);throw 0}
+  d=await r.json();
+ }finally{clearTimeout(timer)}
+ const best=d.routes[0],sum=best.summary,c=best.legs.flatMap(l=>l.points).map(p=>[p.longitude,p.latitude]),end=c.length-1;
+ const moves=(best.guidance?.instructions||[]).filter((x,i)=>!i||!/^(FOLLOW|SWITCH_|WAYPOINT)/.test(x.maneuver));
+ if(end<1||moves.length<2)throw 0;
+ const steps=moves.map((x,i)=>{
+  const next=moves[i+1],from=i?Math.min(x.pointIndex,end):0,to=next?Math.min(next.pointIndex,end):end,[type,modifier]=tomtomMove(x);
+  return{name:x.street||roadNumber(x.roadNumbers?.[0]),distance:next?next.routeOffsetInMeters-(i?x.routeOffsetInMeters:0):0,duration:next?next.travelTimeInSeconds-(i?x.travelTimeInSeconds:0):0,
+   geometry:{type:'LineString',coordinates:to>from?c.slice(from,to+1):[c[from],c[from]]},maneuver:{type,modifier,location:c[from],exit:Number(x.roundaboutExitNumber)||undefined}};
+ });
+ // How bad each jam is: 1 minor, 2 moderate, 3 major, 4 closed. 0 is unknown, shown only if it costs time.
+ const rank=['low','moderate','heavy','severe'],on=Array(end).fill(0);
+ for(const x of best.sections||[])if(x.sectionType==='TRAFFIC'){
+  const n=x.simpleCategory==='ROAD_CLOSURE'?3:Math.min(3,x.magnitudeOfDelay||(x.delayInSeconds>30?1:0));
+  for(let i=x.startPointIndex;i<Math.min(x.endPointIndex,end);i++)on[i]=Math.max(on[i],n);
+ }
+ return{live:true,distance:sum.lengthInMeters,duration:sum.travelTimeInSeconds,duration_typical:sum.historicTrafficTravelTimeInSeconds,geometry:{type:'LineString',coordinates:c},legs:[{steps}],jams:stretches(c,on.map(n=>rank[n]))};
+}
 async function liveRoute(a,b,plain){
  const way=plain?null:carWay();
  const u=new URLSearchParams({access_token:liveKey,geometries:'geojson',overview:'full',steps:'true',annotations:'congestion',language:lang});
@@ -1039,16 +1094,12 @@ async function liveRoute(a,b,plain){
  if(d.code!=='Ok'){if(way!==null)return liveRoute(a,b,true);throw 0}
  const best=d.routes[0],c=best.geometry.coordinates,levels=best.legs.flatMap(l=>l.annotation?.congestion||[]);
  best.live=true;
- // Turn the congestion of each little piece into stretches along the whole route.
- if(levels.length===c.length-1){
-  const at=measure(c),len=at.at(-1)||1;best.jams=[];
-  levels.forEach((l,i)=>{const key=l==='unknown'?'low':l;if(best.jams.at(-1)?.level!==key)best.jams.push({from:at[i]/len,level:key})});
- }
+ if(levels.length===c.length-1)best.jams=stretches(c,levels);
  return best;
 }
 async function streetRoute(by,a,b){
  liveNote='';
- if(by==='car'&&liveKey&&SHOW.traffic)try{return await liveRoute(a,b)}catch(e){liveNote=liveNote||'liveDown'}
+ if(by==='car'&&liveKey&&SHOW.traffic)try{return await(LIVE==='tomtom'?tomtomRoute:liveRoute)(a,b)}catch(e){liveNote=liveNote||'liveDown'}
  const p=ll=>ll.lng+','+ll.lat,url=`https://routing.openstreetmap.de/routed-${by}/route/v1/driving/${p(a)};${p(b)}?steps=true&overview=full&geometries=geojson`;
  const way=by==='car'?carWay():null;
  if(way!==null)try{
@@ -1077,17 +1128,17 @@ function showTraffic(problem){
  const b=el('button');b.type='button';
  if(liveKey){
   box.append(el('p',t('liveOn')));b.textContent=t('liveOff');
-  b.onclick=()=>{liveKey='';try{localStorage.removeItem('mapbox')}catch(e){}showTraffic()};
+  b.onclick=()=>{liveKey='';try{localStorage.removeItem(LIVE)}catch(e){}showTraffic()};
  }else{
   box.append(el('p',t('liveHelp')));
-  const i=el('input');i.setAttribute('aria-label',t('liveKey'));i.placeholder='pk.…';i.autocomplete='off';i.spellcheck=false;box.append(i);
+  const i=el('input');i.setAttribute('aria-label',t('liveKey'));i.placeholder='';i.autocomplete='off';i.spellcheck=false;box.append(i);
   if(problem)box.append(el('p',t(problem),'bad'));
   b.textContent=t('liveSave');
   b.onclick=()=>{
    const k=i.value.trim();
-   if(k.startsWith('sk.')){showTraffic('keySecret');return}
-   if(!/^pk\.[\w.-]{20,}$/.test(k)){showTraffic('keyWrong');return}
-   liveKey=k;try{localStorage.setItem('mapbox',k)}catch(e){}
+   if(/^[sp]k\./.test(k)){showTraffic('keySecret');return}
+   if(!/^[A-Za-z0-9_-]{20,128}$/.test(k)){showTraffic('keyWrong');return}
+   liveKey=k;try{localStorage.setItem(LIVE,k)}catch(e){}
    showTraffic();
   };
  }
@@ -1169,7 +1220,7 @@ async function route(fit){
   if(!walkTo)arrival={secs:best.duration,from:Date.now(),live:by!=='car'||!!best.live};
   steps=best.legs[0].steps.map(s=>({...s,pts:s.geometry.coordinates.map(flip),at:flip(s.maneuver.location)}));
   if(fit){
-   listSteps();if(best.live)item('credit',0).append(el('small','© Mapbox © OpenStreetMap'));show('preview');
+   listSteps();if(best.live)item('credit',0).append(el('small',(LIVE==='tomtom'?'© TomTom':'© Mapbox')+' © OpenStreetMap'));show('preview');
    sayTime(best.duration,t('leave',fmt(best.distance),clock(best.duration))+(by==='car'?' '+(best.live?t('withTraffic')+usual(best):t(liveNote||'noTraffic')):'')+(k!==1?' '+t('learned'):''));
    fitTo(best.geometry.coordinates);
    play([{coords:best.geometry.coordinates,source:src,icon:by,color:'var(--accent)',on:'var(--on)'}]);
