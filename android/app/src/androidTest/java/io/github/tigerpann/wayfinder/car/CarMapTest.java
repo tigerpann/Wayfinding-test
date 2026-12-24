@@ -71,7 +71,7 @@ public class CarMapTest {
         return wide ? b.getWidth() : b.getHeight();
     }
 
-    private static int save(ImageReader reader, String name) throws Exception {
+    static int save(ImageReader reader, String name) throws Exception {
         Image image = null;
         for (int i = 0; i < 10 && image == null; i++) {
             image = reader.acquireLatestImage();
@@ -93,7 +93,7 @@ public class CarMapTest {
             // 200 by 150 pixels, right in the corner
             int left = part % 2 == 0 ? 0 : image_(bitmap, true) - 200, top = part / 2 == 0 ? 0 : image_(bitmap, false) - 150;
             for (int x = 0; x < 200; x += 3) for (int y = 0; y < 150; y += 3) here.add(bitmap.getPixel(left + x, top + y));
-            if (here.size() < 5) {
+            if (here.size() < 2 && here.contains(0xFF000000) || here.contains(0)) {
                 Log.i("CarMapTest", name + ": part " + part + " is empty");
                 looked.put(reader, 0);
                 return 0;

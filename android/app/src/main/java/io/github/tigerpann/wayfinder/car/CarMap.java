@@ -168,6 +168,11 @@ public class CarMap {
         else if (what.equals("go") || what.equals("stop") || what.equals("search")) waiting.add(script);
     }
 
+    /** For tests: what does the page say about itself? */
+    void ask(String script, android.webkit.ValueCallback<String> answer) {
+        if (web != null) web.evaluateJavascript(script, answer);
+    }
+
     private class Host {
 
         @JavascriptInterface
