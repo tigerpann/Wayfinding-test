@@ -101,15 +101,21 @@ public class CarMap {
         web.loadUrl(site);
     }
 
+    /** The car gave us a screen: the first time, or again after showing something else. The display itself stays the same for the whole drive. */
     public void show(Surface surface, int width, int height, int dpi) {
-        hide();
-        DisplayManager displays = (DisplayManager) context.getSystemService(Context.DISPLAY_SERVICE);
-        display = displays.createVirtualDisplay("Wayfinder", width, height, dpi, surface, 0);
-        window = new Presentation(context, display.getDisplay());
-        window.setContentView(new FrameLayout(window.getContext()));
-        window.show();
-        attach();
-        if (area == null) area = new Rect(0, 0, width, height);
+        if (closed) return;
+        if (display == null) {
+            DisplayManager displays = (DisplayManager) context.getSystemService(Context.DISPLAY_SERVICE);
+            display = displays.createVirtualDisplay("Wayfinder", width, height, dpi, surface, 0);
+            window = new Presentation(context, display.getDisplay());
+            window.setContentView(new FrameLayout(window.getContext()));
+            window.show();
+            attach();
+        } else {
+            display.resize(width, height, dpi);
+            display.setSurface(surface);
+        }
+        area = new Rect(0, 0, width, height);
         sendArea();
     }
 
@@ -120,24 +126,25 @@ public class CarMap {
         window.addContentView(web, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
     }
 
-    /** The screen went away. The page stays, so a trip goes on and the group still sees it. */
+    /** The car shows something else. The page stays, so a trip goes on and the group still sees it. */
     public void hide() {
-        if (web != null && web.getParent() != null) ((ViewGroup) web.getParent()).removeView(web);
-        if (window != null) window.dismiss();
-        if (display != null) display.release();
-        window = null;
-        display = null;
+        if (display != null) display.setSurface(null);
     }
 
     public void close() {
         closed = true;
-        hide();
         main.removeCallbacksAndMessages(null);
-        if (web == null) return;
-        WebView old = web;
-        web = null;
-        // Say goodbye first, so the phone takes over at once.
-        old.evaluateJavascript("dispatchEvent(new Event('pagehide'))", (done) -> old.destroy());
+        if (web != null) {
+            WebView old = web;
+            web = null;
+            if (old.getParent() != null) ((ViewGroup) old.getParent()).removeView(old);
+            // Say goodbye first, so the phone takes over at once.
+            old.evaluateJavascript("dispatchEvent(new Event('pagehide'))", (done) -> old.destroy());
+        }
+        if (window != null) window.dismiss();
+        if (display != null) display.release();
+        window = null;
+        display = null;
     }
 
     public void area(Rect now) {

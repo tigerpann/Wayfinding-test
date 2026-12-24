@@ -66,6 +66,10 @@ public class CarMapTest {
         }
     }
 
+    private static int image_(Bitmap b, boolean wide) {
+        return wide ? b.getWidth() : b.getHeight();
+    }
+
     private static int save(ImageReader reader, String name) throws Exception {
         Image image = null;
         for (int i = 0; i < 40 && image == null; i++) {
@@ -80,6 +84,16 @@ public class CarMapTest {
         Context app = InstrumentationRegistry.getInstrumentation().getTargetContext();
         try (FileOutputStream out = new FileOutputStream(new File(app.getExternalFilesDir(null), name + ".png"))) {
             bitmap.compress(Bitmap.CompressFormat.PNG, 100, out);
+        }
+        // Each corner of the screen must have some map in it.
+        for (int part = 0; part < 4; part++) {
+            java.util.Set<Integer> here = new java.util.HashSet<>();
+            int w = image_(bitmap, true) / 2, h = image_(bitmap, false) / 2;
+            for (int x = 0; x < w; x += 7) for (int y = 0; y < h; y += 7) here.add(bitmap.getPixel(x + part % 2 * w, y + part / 2 * h));
+            if (here.size() < 10) {
+                Log.i("CarMapTest", name + ": part " + part + " is empty");
+                return 0;
+            }
         }
         java.util.Set<Integer> colours = new java.util.HashSet<>();
         for (int x = 5; x < bitmap.getWidth(); x += 20) for (int y = 5; y < bitmap.getHeight(); y += 20) colours.add(bitmap.getPixel(x, y));
@@ -148,10 +162,17 @@ public class CarMapTest {
         });
         waitFor("drawn after coming back", 60, () -> drawn(second, "car-4-back"));
         Thread.sleep(8000);
-        drawn(second, "car-4-back");
+        assertTrue("the map does not fill the new screen", drawn(second, "car-4-back"));
 
         send("stop", "{}");
         waitFor("the trip ends", 15, () -> last("idle") != null);
+        // Back to the first size.
+        ImageReader third = ImageReader.newInstance(1280, 720, PixelFormat.RGBA_8888, 3);
+        main(() -> {
+            map.hide();
+            map.show(third.getSurface(), 1280, 720, 160);
+        });
+        waitFor("drawn a third time", 60, () -> drawn(third, "car-5-again"));
         main(() -> map.close());
     }
 }
