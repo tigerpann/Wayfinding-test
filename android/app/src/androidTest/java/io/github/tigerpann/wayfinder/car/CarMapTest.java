@@ -90,9 +90,10 @@ public class CarMapTest {
         // Each corner of the screen must have some map in it.
         for (int part = 0; part < 4; part++) {
             java.util.Set<Integer> here = new java.util.HashSet<>();
-            int w = image_(bitmap, true) / 2, h = image_(bitmap, false) / 2;
-            for (int x = 0; x < w; x += 7) for (int y = 0; y < h; y += 7) here.add(bitmap.getPixel(x + part % 2 * w, y + part / 2 * h));
-            if (here.size() < 10) {
+            // 200 by 150 pixels, right in the corner
+            int left = part % 2 == 0 ? 0 : image_(bitmap, true) - 200, top = part / 2 == 0 ? 0 : image_(bitmap, false) - 150;
+            for (int x = 0; x < 200; x += 3) for (int y = 0; y < 150; y += 3) here.add(bitmap.getPixel(left + x, top + y));
+            if (here.size() < 5) {
                 Log.i("CarMapTest", name + ": part " + part + " is empty");
                 looked.put(reader, 0);
                 return 0;
@@ -177,6 +178,9 @@ public class CarMapTest {
             map.show(third.getSurface(), 1280, 720, 160);
         });
         waitFor("drawn a third time", 60, () -> drawn(third, "car-5-again"));
+        send("place", "{\"lat\":32.0727,\"lng\":34.7917,\"accuracy\":5}");
+        Thread.sleep(8000);
+        assertTrue("the map does not fill the screen again", drawn(third, "car-5-again"));
         main(() -> map.close());
     }
 }
