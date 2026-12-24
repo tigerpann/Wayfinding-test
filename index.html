@@ -372,6 +372,7 @@ svg{display:block;flex:none}
 :is(#group,#acct)[open]{opacity:1;transform:none}
 :is(#group,#acct)::backdrop{opacity:0;transition:opacity .15s,overlay .15s allow-discrete,display .15s allow-discrete}:is(#group,#acct)[open]::backdrop{opacity:1;animation:dim .2s}@keyframes dim{from{opacity:0}}
 #acct .onmap{display:inline-flex;align-items:center;gap:7px;min-height:40px;margin:-6px 0 12px;padding:0 14px 0 10px;border-radius:20px;font-size:.9375rem}[dir=rtl] #acct .onmap{padding:0 10px 0 14px}#acct .onmap svg{width:19px;height:19px;color:var(--accent)}
+[data-car] .ui,[data-car] dialog,[data-car] #pick{display:none!important}[data-car] .maplibregl-marker{pointer-events:none!important}
 [data-pick] .ui{visibility:hidden}[data-pick] .ui *{visibility:hidden!important;pointer-events:none!important}[data-pick] .maplibregl-marker{pointer-events:none!important}
 #aim{position:fixed;z-index:3;left:50%;top:50%;width:40px;height:50px;margin:-48px 0 0 -20px;color:var(--accent);pointer-events:none}#aim svg{display:block;transition:transform .2s var(--spring);filter:drop-shadow(0 4px 5px rgb(var(--shade)/.35))}#aim.up svg{transform:translateY(-9px)}
 #aim::after{content:'';position:absolute;left:50%;top:46px;width:8px;height:4px;margin-left:-4px;border-radius:50%;background:rgb(var(--shade)/.45)}
@@ -467,6 +468,16 @@ svg{display:block;flex:none}
 const $=id=>document.getElementById(id);
 const calm=matchMedia('(prefers-reduced-motion:reduce)');
 const wide=()=>innerWidth>=700;
+// On the car screen only the map is ours. Buttons, turns and lists are drawn by the car from what is sent here.
+const CAR=new URLSearchParams(location.search).has('car')&&window.CarHost?window.CarHost:null;
+if(CAR)document.body.dataset.car='';
+const tell=(kind,x={})=>CAR?.post(JSON.stringify({kind,...x}));
+let carDark=null,carArea=null; // night mode, and the part of the screen the car leaves free: left, top, right, bottom
+// Where my arrow sits, measured from the middle of the screen.
+function lookAhead(){
+ if(CAR&&carArea){const [l,t_,r,b]=carArea;return[(l+r-innerWidth)/2,(t_+b-innerHeight)/2+(b-t_)*.2]}
+ return[wide()?(lang==='he'?-120:120):0,innerHeight*.14];
+}
 
 /* ---------- Words ---------- */
 const TEXT={
@@ -573,6 +584,7 @@ const systemDark=matchMedia('(prefers-color-scheme:dark)');
 function setTheme(id,save){
  choice=id in THEMES?id:'auto';
  theme=THEMES[choice==='auto'?(systemDark.matches?'tide':'white'):choice];
+ if(CAR&&carDark!==null&&!!theme.dark!==carDark)theme=THEMES[carDark?'tide':'white']; // the car decides about day and night
  const root=document.documentElement;
  for(const k of ['panel','field','text','muted','line','accent','on','shade','red','purple','green','onRail'])root.style.setProperty('--'+k,theme[k]);
  root.style.colorScheme=theme.dark?'dark':'light';
@@ -631,6 +643,15 @@ let styled=false;
 const ready=new Promise(res=>map.once('load',res));
 const put=(id,data)=>ready.then(()=>map.getSource(id).setData(data));
 
+// Android's browser sometimes loses the map's picture, at the start or after a while in the background: everything is loaded and drawn,
+// but the screen stays empty, and drawing again doesn't help. A new drawing area does.
+let away_=0;
+function reshow(){const c=map.getCanvas();c.width=c.width-1;map.resize();map.redraw()}
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden)away_=Date.now();
+ else if(away_&&Date.now()-away_>15000)ready.then(()=>setTimeout(reshow,150));
+});
+map.on('webglcontextrestored',()=>setTimeout(reshow,150));
 function mapColor(l){
  const m=theme.map,id=l.id,src=l['source-layer'];
  if(l.type==='background')return m.land;
@@ -884,6 +905,7 @@ new ResizeObserver(()=>{if(!$('sheet').classList.contains('drag'))fitSheet()}).o
 addEventListener('resize',()=>fitSheet());
 
 function show(v){
+ if(CAR&&view==='nav'&&v!=='nav')tell('idle');
  view=document.body.dataset.view=v;
  document.body.classList.remove('editing');
  const nav=v==='nav',rail=mode()==='transit';
@@ -933,6 +955,7 @@ function clearTrip(){
 }
 // Keep framed content clear of the panels.
 function frame(){
+ if(CAR){const [l,t_,r,b]=carArea||[0,0,innerWidth,innerHeight];return{left:l+50,top:t_+60,right:innerWidth-r+50,bottom:innerHeight-b+40}}
  if(wide()){const r=$('sheet').getBoundingClientRect();return lang==='he'?{top:70,bottom:60,left:90,right:Math.round(innerWidth-r.left)+50}:{top:70,bottom:60,left:Math.round(r.right)+50,right:90}}
  const head=view==='preview'?$('summary'):$('f');
  const bar=$('crew'),side=$('faces').hidden?0:52,top=Math.max(head.offsetTop+head.offsetHeight,$('tip').hidden?0:bar.offsetTop+bar.offsetHeight)+62; // leaves room for the pin
@@ -1698,7 +1721,7 @@ function guide(){
   if(navigator.vibrate)navigator.vibrate(200);
   const compared=endSession();
   if(walkTo){backToTrip().then(()=>{if(view!=='preview')return;const x=t('reached',name)+'. '+(compared?compared+' ':'')+$('info').textContent;$('info').textContent=$('spoken').textContent=x;fitSheet()});return}
-  clearTrip();say(t('arrived'),name+(compared?'. '+compared:''));return;
+  clearTrip();say(t('arrived'),name+(compared?'. '+compared:''));tell('say',{text:t('arrived')+'. '+name});return;
  }
  const i=m.i;
  const s=steps[i+1]||steps[i],to=T.away?here.distanceTo(s.at):Math.max(0,T.ends[i]-m.along),back=T.wrong>25&&mode()!=='car',act=back?t('turnBack'):instruction(s);
@@ -1712,7 +1735,23 @@ function guide(){
  const time=cur.duration*part+rest.reduce((t,x)=>t+x.duration,0);
  if(!walkTo)arrival={secs:time,from:Date.now(),fixed:true,live:mode()!=='car'||!!trip?.live};
  $('eta').textContent=clock(time);$('left').textContent=mins(time);
- $('togo').textContent=fmt(Math.min(to,cur.distance||to)+rest.reduce((t,x)=>t+x.distance,0));
+ const togo=Math.min(to,cur.distance||to)+rest.reduce((t,x)=>t+x.distance,0);
+ $('togo').textContent=fmt(togo);
+ if(CAR){
+  const kind=back?{type:'turn',modifier:'uturn'}:s.maneuver,busy_=rerouting===steps&&!back;
+  carArrow(back?ARROWS.uturn:sign(s.maneuver)).then(icon=>{if(view==='nav')tell('nav',{to:tripNow(),busy:busy_,metres:Math.round(to),act:back?t('wrongWay'):act,road:lang==='en'?roads[s.name]||s.name||'':s.name||'',type:kind.type||'',modifier:kind.modifier||'',exit:kind.exit||0,secs:Math.round(time),togo:Math.round(togo),name:named(goal.names),icon})});
+ }
+}
+// The same arrows as on the phone, as a picture the car can show.
+const drawnArrows=new Map();
+function carArrow(shape){
+ if(!drawnArrows.has(shape))drawnArrows.set(shape,new Promise(done=>{
+  const img=new Image();
+  img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=128;c.getContext('2d').drawImage(img,0,0,128,128);done(c.toDataURL('image/png').split(',')[1])};
+  img.onerror=()=>done('');
+  img.src='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 48 48" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">${shape}</svg>`);
+ }));
+ return drawnArrows.get(shape);
 }
 // On foot, the arrow and the map glide toward where the phone points on every frame, instead of jumping on each reading.
 let gliding=false,touching=false;
@@ -1737,7 +1776,7 @@ function glideWalk(){
   const c=[lng,lat],still=lastCam&&Math.abs(spin(lastCam[2],cam))<.03&&Math.hypot(c[0]-lastCam[0],c[1]-lastCam[1])<2e-7;
   if(still)return; // standing still: nothing to redraw
   lastCam=[c[0],c[1],cam];
-  map.easeTo({center:c,bearing:cam,offset:[wide()?(lang==='he'?-120:120):0,innerHeight*.14],duration:0});
+  map.easeTo({center:c,bearing:cam,offset:lookAhead(),duration:0});
  };
  let lastCam=null;
  requestAnimationFrame(step);
@@ -1784,7 +1823,7 @@ function glideRide(){
   face=face===null?to:(face+spin(face,to)*ease(200)+360)%360;
   dot.setLngLat(pos);dot.setRotation(face);
   if(!follow||touching||!want&&map.isZooming()){cam=null;return}
-  const offset=[wide()?(lang==='he'?-120:120):0,innerHeight*.14];
+  const offset=lookAhead();
   if(cam===null){const c=map.unproject([innerWidth/2+offset[0],innerHeight/2+offset[1]]);cam=map.getBearing();camX=c.lng-pos.lng;camY=c.lat-pos.lat;drawn=null}
   camX*=1-ease(280);camY*=1-ease(280);cam=(cam+spin(cam,face)*ease(280)+360)%360;
   const view_={center:[pos.lng+camX,pos.lat+camY],bearing:cam,offset,duration:0};
@@ -1824,6 +1863,7 @@ function begin(){
  $('act').textContent='';
  startSession();
  show('nav');setFollow(true);guide();
+ if(carHere()&&tripNow())twin.postMessage({trip:tripNow()});
  if(view!=='nav')return;
  chase(onFootNow()?18.3:17.5);$('end').focus({preventScroll:true});
 }
@@ -1843,7 +1883,7 @@ function backToTrip(){dropRoute();return route(true)}
 function chase(zoom,quick){
  const nav=view==='nav';
  if(onWheels()){if(zoom)want={zoom,pitch:60};return} // glideRide moves the map
- map.easeTo({center:here,bearing:heading??(nav?bearingAhead():null)??map.getBearing(),offset:nav?[wide()?(lang==='he'?-120:120):0,innerHeight*.14]:[0,0],duration:zoom?1200:quick||900,...(zoom?{zoom,pitch:onFootNow()?45:60}:{})});
+ map.easeTo({center:here,bearing:heading??(nav?bearingAhead():null)??map.getBearing(),offset:nav||CAR?lookAhead():[0,0],duration:zoom?1200:quick||900,...(zoom?{zoom,pitch:onFootNow()?45:60}:{})});
  if(zoom)settle=Date.now()+1300;
 }
 // Location is only requested when the person asks for it.
@@ -1944,7 +1984,7 @@ $('start').onclick=()=>{
   if(fromMe&&trip&&view==='preview')begin();
  });
 };
-$('end').onclick=()=>{session=null;if(walkTo){backToTrip();return}clearTrip();idle();map.easeTo({pitch:0,bearing:0})};
+$('end').onclick=()=>{session=null;if(twin&&mode()==='car'&&(CAR||carHere()))twin.postMessage({end:true});if(walkTo){backToTrip();return}clearTrip();idle();map.easeTo({pitch:0,bearing:0})};
 // The public Photon server is for occasional use only: requests are kept few and answers are remembered.
 // Before launching this to many people, run your own Photon server and change the address below.
 const remembered=new Map();
@@ -2124,6 +2164,58 @@ let saved='auto';try{saved=localStorage.getItem('theme')||'auto'}catch(e){}
 setTheme(saved);
 let tongue=/^(he|iw)/.test(navigator.language)?'he':'en';try{tongue=localStorage.getItem('lang')||tongue}catch(e){}
 setLang(tongue);
+/* ---------- On the car screen ---------- */
+// The phone and the car are two copies of this page. They hear each other here, so a trip or group on one is on the other.
+const twin=PHONE_OR_CAR()?new BroadcastChannel('wayfinder'):null;
+function PHONE_OR_CAR(){return!!CAR||!!window.Capacitor?.isNativePlatform?.()}
+let carSeen=0,onTwin=()=>{};
+const carHere=()=>!CAR&&Date.now()-carSeen<12000; // the car is on: it sends my location, and this copy keeps quiet
+const tripNow=()=>view==='nav'&&!walkTo&&dest&&mode()==='car'?{lat:dest.lat,lng:dest.lng,names:dest.names}:null;
+async function carGo(to){
+ if(dest&&view==='nav'&&dest.distanceTo(place(to.lng,to.lat,''))<30)return;
+ $('mode').querySelector('[value=car]').checked=true;
+ clearTrip();setPoint(true,place(to.lng,to.lat,to.names));fromMe=true;$('from').value=named(MINE);show('browse');
+ const mine=dest;
+ locate(async()=>{
+  await route(true);
+  if(dest!==mine)return;
+  if(trip&&view==='preview')begin();else tell('say',{text:$('next').textContent+'. '+$('info').textContent});
+ });
+}
+if(twin)twin.onmessage=({data:m})=>{
+ if(CAR){if(m.trip)carGo(m.trip);else if(m.end){if(view==='nav')$('end').click()}else onTwin(m);return}
+ if(m.car){const was=carHere();carSeen=Date.now();if(!was){const now=tripNow();if(now)twin.postMessage({trip:now});onTwin(m)}}
+ else if(m.bye){carSeen=0;onTwin(m)}
+ else if(m.end){if(view==='nav'&&mode()==='car')$('end').click()}
+ else onTwin(m);
+};
+if(CAR){
+ // Location comes from the app, which may use it while the phone is locked.
+ let feeds=[],latest=null;
+ Object.defineProperty(navigator,'geolocation',{configurable:true,value:{
+  watchPosition:f=>{feeds.push(f);if(latest)setTimeout(()=>f(latest));return feeds.length},clearWatch:()=>{feeds=[]},
+  getCurrentPosition:(f,no)=>latest?f(latest):no?.({code:2})}});
+ const DO={
+  place:p=>{latest={coords:{latitude:p.lat,longitude:p.lng,accuracy:p.accuracy,heading:p.heading??null,speed:p.speed??null}};feeds.forEach(f=>f(latest))},
+  area:a=>{const k=devicePixelRatio;carArea=[a.left/k,a.top/k,a.right/k,a.bottom/k];if(follow&&here)chase(view==='nav'?17.5:undefined)},
+  shown:()=>{for(const t of[200,1500])setTimeout(reshow,t)},
+  dark:x=>{carDark=x.on;setTheme(choice)},
+  go:x=>carGo({lat:x.lat,lng:x.lng,names:x.names||{en:x.name,he:x.name}}),
+  stop:()=>{if(view==='nav'){$('end').click();setFollow(true);chase(15.5)}},
+  pan:x=>{setFollow(false);map.panBy([x.x/devicePixelRatio,x.y/devicePixelRatio],{duration:0})},
+  zoom:x=>map.zoomTo(map.getZoom()+x.by,{duration:x.by%1?0:250}),
+  me:()=>locate(()=>{setFollow(true);chase(view==='nav'?17.5:15.5)}),
+  search:async x=>{
+   const near=stationHints(x.text).filter(h=>h.icon!=='transit');let hits=near;
+   try{hits=[...near,...await photon(x.text,6)]}catch(e){}
+   tell('hits',{text:x.text,list:hits.slice(0,6).map(h=>({name:h.main,sub:h.sub||'',lat:h.point.lat,lng:h.point.lng,away:here?Math.round(here.distanceTo(h.point)):-1}))});
+  }
+ };
+ window.carDo=(what,x={})=>{DO[what]?.(x)};
+ const hello=()=>twin.postMessage({car:true});hello();setInterval(hello,4000);
+ addEventListener('pagehide',()=>twin.postMessage({bye:true}));
+ ready.then(()=>{tell('ready',{lang});DO.me();for(const t of[300,2000,6000])setTimeout(reshow,t)});
+}
 /* ---------- Inside the Android app ---------- */
 const PHONE=window.Capacitor?.isNativePlatform?.()&&window.Capacitor.Plugins?.Phone?window.Capacitor.Plugins:null;
 if(PHONE&&!navigator.share)Object.defineProperty(navigator,'share',{configurable:true,value:({text='',url=''})=>PHONE.Phone.share({text:(text+' '+url).trim()})});
@@ -2165,7 +2257,7 @@ async function keepAwake(want){
  const COLORS=['#2f7de1','#e0458b','#0f9c8c','#8e5be8','#dd6b10','#7a9413','#a8694a','#1499c9'],MOST=8,HOUR=36e5;
  let fb=null,uid=null,skew=0,gid=null,data=null,stop=null,paused=false,invited=null,refused='',marks={},lastSent=0,lastSpot=null,lastKey='',screen='';
  const now=()=>Date.now()+skew;
- const save=()=>{try{gid?localStorage.setItem('group',JSON.stringify({gid,paused,away})):localStorage.removeItem('group')}catch(e){}};
+ const save=()=>{try{gid?localStorage.setItem('group',JSON.stringify({gid,paused,away})):localStorage.removeItem('group')}catch(e){}twin?.postMessage({group:true})};
  let myName='';try{myName=localStorage.getItem('name')||''}catch(e){}
  const box=$('group');
 
@@ -2209,7 +2301,8 @@ async function keepAwake(want){
  let seat,seatSure=false,seatBusy=0,away=false,offer=null,tookOn=false; // seat: undefined until it has been read
  const started=Date.now();
  // Another device of mine is the one sending, so this one only watches.
- const elsewhere=()=>!!acct&&!!gid&&(seat?seat.g===gid&&seat.dev!==DEV:seat===undefined&&away);
+ const elsewhere=()=>!!gid&&carHere()||otherDev();
+ const otherDev=()=>!!acct&&!!gid&&(seat?seat.g===gid&&seat.dev!==DEV:seat===undefined&&away);
  // Just opened: wait a moment to hear whether another device took over.
  const unsure=()=>!!acct?.name&&seat===undefined&&Date.now()-started<8000;
  const mark_=v=>{seatBusy++;return connect().then(f=>patient(f.set(f.mine('group'),v))).then(()=>{seat=v;seatSure=!!v},()=>{}).finally(()=>seatBusy--)}; // older rules refuse this; then each device is on its own, as before
@@ -2222,7 +2315,7 @@ async function keepAwake(want){
  function giveUp(id){if(acct&&seat?.g===id){seat=null;seatSure=false;mark_(null)}}
  function readSeat(v){
   if(seatBusy)return;
-  const was=elsewhere();
+  const was=otherDev();
   seat=v&&typeof v.g==='string'&&/^[\w-]{22}$/.test(v.g)&&typeof v.dev==='string'?{g:v.g,dev:v.dev}:null;
   settleSeat(was);
  }
@@ -2233,7 +2326,7 @@ async function keepAwake(want){
    offer=null;
    if(!seat){if(seatSure){seatSure=false;gone(t('seatLeft'));return}claim();return}
    if(seat.g===gid){
-    seatSure=true;away=elsewhere();save();
+    seatSure=true;away=otherDev();save();
     if(away!==was){sent='';lastKey='';out=away?null:out;if(!away&&!paused)locate(()=>publish(true))}
    }
   }else if(seat&&offer?.g!==seat.g){
@@ -2294,7 +2387,7 @@ async function keepAwake(want){
     if(list.length>MOST){leave().then(()=>{refused='grpFull';openGroup('new')});return}
     if(others().some(([,p])=>p.color===v.people[uid].color)){const rest=Object.fromEntries(others());f.update(f.at(`${id}/people/${uid}`),{color:freeColor(rest)}).catch(()=>{})}
     if(!paused&&!elsewhere())locate(()=>publish(true));
-    if(!seatBusy)settleSeat(elsewhere());
+    if(!seatBusy)settleSeat(otherDev());
     if(!gid)return;
    }
    update();yes();
@@ -2373,7 +2466,7 @@ async function keepAwake(want){
  const sameEnd=w=>!!(w&&dest&&view!=='browse'&&dest.distanceTo(place(w.lng,w.lat,''))<100);
  let moving=false; // was I moving when I last sent my place?
  async function publish(force){
-  if(!gid||!data||paused||!here||document.hidden&&!inPocket()||elsewhere()||unsure())return;
+  if(!gid||!data||paused||!here||document.hidden&&!inPocket()&&!CAR||elsewhere()||unsure())return;
   const since=Date.now()-lastSent,far=lastSpot?here.distanceTo(lastSpot):1e9;
   const me={lat:+here.lat.toFixed(5),lng:+here.lng.toFixed(5),by:mode()};
   if(out&&!wayBad){
@@ -2776,7 +2869,7 @@ async function keepAwake(want){
  function update(){
   const on=!!(gid&&data),active=on&&!paused&&!elsewhere();
   // Setting off on this device makes it the one that sends.
-  if(view!=='nav')tookOn=false;else if(!tookOn){tookOn=true;if(on&&seat&&elsewhere()&&!seatBusy)claim()}
+  if(view!=='nav')tookOn=false;else if(!tookOn){tookOn=true;if(on&&seat&&otherDev()&&!seatBusy)claim()}
   keepAwake(view==='nav'||active&&!PHONE);carry(active?'bgGroup':view==='nav'?'bgTrip':'');
   $('friends').classList.toggle('in',active);
   $('friends').hidden=$('account').hidden=view==='nav';
@@ -2858,7 +2951,7 @@ async function keepAwake(want){
   if(e.pic_!==pic){e.pic_=pic;e.style.backgroundImage=pic?`url("${pic}")`:'';e.classList.toggle('pic',!!pic)}
   const x=pic?'':[...(p?.name||'?')][0].toUpperCase();if(e.textContent!==x)e.textContent=x;
  }
- const keepAcct=()=>{try{acct?localStorage.setItem('acct',JSON.stringify(acct)):localStorage.removeItem('acct')}catch(e){}paintAcct()};
+ const keepAcct=()=>{try{acct?localStorage.setItem('acct',JSON.stringify(acct)):localStorage.removeItem('acct')}catch(e){}twin?.postMessage({acct:acct?.uid||''});paintAcct()};
  function paintAcct(){
   const b=$('account'),pic=goodPic(acct?.pic);
   b.setAttribute('aria-label',acct?.name?t('acct')+', '+acct.name:t('acct'));b.classList.toggle('in',!!acct);
@@ -2939,7 +3032,7 @@ async function keepAwake(want){
  }
  function finish(){const to=acctNext;acctNext=null;abox.close();if(typeof to==='function')to();else if(to)openGroup(to)}
  async function logout(){
-  if(elsewhere())reset();else if(gid)await leave(); // logging out here doesn't take my other device out of the group
+  if(otherDev())reset();else if(gid)await leave(); // logging out here doesn't take my other device out of the group
   unwatch();
   const f=await load();await f.a.signOut(f.auth).catch(()=>{});
   uid=null;acct=null;draft=null;lastPrefs='';keepAcct();
@@ -3060,8 +3153,14 @@ async function keepAwake(want){
   once(f,f.ref(f.db,`users/${id}/card`)).then(c=>{if(uid===me&&isFriend(id)){soc.cards[id]=c&&typeof c.name==='string'?c:null;social()}},()=>{});
  }
  // Show whatever changed, without disturbing a page where someone is typing.
+ let toldPlaces='';
+ function tellPlaces(){
+  if(!CAR)return;
+  const list=spots().map(([id,p])=>({name:spotName(id,p),sub:p.label||'',lat:p.lat,lng:p.lng,icon:kindOf(id),away:here?Math.round(here.distanceTo(place(p.lng,p.lat,''))):-1})),key=lang+JSON.stringify(list.map(x=>[x.name,x.lat,x.lng]));
+  if(key!==toldPlaces){toldPlaces=key;tell('places',{list})}
+ }
  function social(){
-  paintAcct();drawCall();
+  paintAcct();drawCall();tellPlaces();
   if(abox.open&&['home','friends','places'].includes(acctScreen)&&!abox.querySelector('.sure'))drawAcct();
   if(box.open&&gid&&data&&screen!=='join')people();
  }
@@ -3344,7 +3443,7 @@ async function keepAwake(want){
    else locate(()=>publish(true));
    draw();update();
   });
-  const off_=elsewhere();if(off_)acts.append(button(t('seatTake'),b=>{b.disabled=true;paused=false;claim()},'go wide'));
+  const off_=elsewhere();if(otherDev())acts.append(button(t('seatTake'),b=>{b.disabled=true;paused=false;claim()},'go wide'));
   acts.append(button(t('grpInvite'),b=>send(t('grpMsg'),b),off_?'wide':'go wide'),...(off_?[]:[pause]),more,button(t('grpLeave'),async()=>{box.close();await leave()}));
   if(data.meta.owner===uid)acts.append(button(t('grpEnd'),async()=>{await endAll();if(!gid)box.close()}));
   acts.append(button(t('grpClose'),()=>box.close(),'wide'));
@@ -3388,6 +3487,16 @@ async function keepAwake(want){
  let old=null;try{old=JSON.parse(localStorage.getItem('group'))}catch(e){}
  if(!readLink()&&old?.gid){paused=!!old.paused;away=!!old.away;listen(old.gid).catch(()=>{gid=null;update()})}
  update();
+ onTwin=m=>{
+  if(m.group){
+   let kept=null;try{kept=JSON.parse(localStorage.getItem('group'))}catch(e){}
+   if(kept?.gid&&kept.gid!==gid){paused=!!kept.paused;listen(kept.gid).catch(()=>{gid=null;update()})}
+   else if(!kept?.gid&&gid)reset();
+   else if(kept&&!!kept.paused!==paused){paused=!!kept.paused;update()}
+  }else if('acct'in m){if(CAR&&(acct?.uid||'')!==m.acct&&view!=='nav')location.reload()}
+  else{sent='';lastKey='';update();if(m.bye)publish(true);if(box.open&&screen==='in')draw()}
+ };
+ tellPlaces();
  if(PHONE){
   // True when there was something to close.
   window.phoneBack=()=>{
