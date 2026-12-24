@@ -92,3 +92,9 @@ jobs:
         with:
           name: pictures
           path: out
+      - name: Put the pictures on a branch of their own
+        if: always()
+        run: |
+          cd out && git init -q -b test-pictures && git add -A
+          git -c user.name=tests -c user.email=tests@localhost commit -qm "Pictures of the last test run"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" test-pictures
