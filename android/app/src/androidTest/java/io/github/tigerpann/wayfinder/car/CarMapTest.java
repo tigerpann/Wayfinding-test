@@ -102,7 +102,6 @@ public class CarMapTest {
                     }
                 }
             );
-            map.open();
             map.show(reader.getSurface(), 1280, 720, 160);
             map.area(new Rect(470, 30, 1230, 690));
         });

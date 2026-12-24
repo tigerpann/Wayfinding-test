@@ -53,10 +53,11 @@ public class CarMap {
         this.listener = listener;
     }
 
+    // Made for the car's display, so that the map is drawn in the car's size and not the phone's.
     @SuppressLint("SetJavaScriptEnabled")
-    public void open() {
+    private void open(Context on) {
         ready = false;
-        web = new WebView(context);
+        web = new WebView(on);
         web.setBackgroundColor(Color.rgb(230, 235, 242));
         WebSettings settings = web.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -91,8 +92,8 @@ public class CarMap {
                     if (view.getParent() != null) ((ViewGroup) view.getParent()).removeView(view);
                     view.destroy();
                     if (closed) return true;
-                    open();
-                    attach();
+                    web = null;
+                    if (window != null) attach();
                     return true;
                 }
             }
@@ -113,7 +114,8 @@ public class CarMap {
     }
 
     private void attach() {
-        if (window == null || web == null) return;
+        if (window == null) return;
+        if (web == null) open(context.createDisplayContext(display.getDisplay()));
         if (web.getParent() != null) ((ViewGroup) web.getParent()).removeView(web);
         window.addContentView(web, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
     }
@@ -155,8 +157,7 @@ public class CarMap {
         if (what.equals("dark")) dark = with;
         if (what.equals("place")) place = with;
         String script = "window.carDo&&carDo(" + JSONObject.quote(what) + "," + (with == null ? "{}" : with.toString()) + ")";
-        if (ready) web.evaluateJavascript(script, null);
-        else if (what.equals("place")) web.evaluateJavascript(script, null);
+        if (web != null && (ready || what.equals("place"))) web.evaluateJavascript(script, null);
         else if (what.equals("go") || what.equals("stop") || what.equals("search")) waiting.add(script);
     }
 

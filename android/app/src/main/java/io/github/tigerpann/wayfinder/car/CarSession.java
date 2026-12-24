@@ -82,7 +82,6 @@ public class CarSession extends Session implements CarMap.Listener, DefaultLifec
             }
         );
         home = new MapScreen(car, this);
-        map.open();
         map.send("dark", json("on", car.isDarkMode()));
         if (mayLocate()) location.start();
         takeIntent(intent);

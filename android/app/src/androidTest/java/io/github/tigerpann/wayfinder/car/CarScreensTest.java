@@ -4,7 +4,6 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
-import android.Manifest;
 import android.content.Intent;
 import android.net.Uri;
 import androidx.car.app.CarContext;
@@ -20,18 +19,13 @@ import androidx.lifecycle.Lifecycle;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
-import androidx.test.rule.GrantPermissionRule;
 import org.json.JSONObject;
-import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
 /** Opens every car screen and lets Google's library check that a car would accept it. */
 @RunWith(AndroidJUnit4.class)
 public class CarScreensTest {
-
-    @Rule
-    public GrantPermissionRule may = GrantPermissionRule.grant(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION);
 
     private static JSONObject json(String text) {
         try {
