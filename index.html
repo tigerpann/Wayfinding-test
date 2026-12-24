@@ -1029,7 +1029,7 @@ function clearColor(){
 }
 const JAM=()=>({low:clearColor(),unknown:clearColor(),moderate:'#f2a516',heavy:'#e2502f',severe:'#8e1329'});
 // Extra time for the parts of the way with traffic, on top of what the traffic service says. 0.1 is 10%.
-const MARGIN={moderate:.05,heavy:.1,severe:.2};
+const MARGIN={moderate:.1,heavy:.2,severe:.4};
 function addMargin(best,levels){
  const secs=best.legs.flatMap(l=>l.annotation?.duration||[]),c=best.geometry.coordinates;
  if(secs.length!==levels.length||levels.length!==c.length-1)return;
@@ -1113,7 +1113,7 @@ async function liveRoute(a,b,plain){
  if(r.status===429){liveNote='keyLimit';throw 0}
  const d=await r.json();
  if(d.code!=='Ok'){if(way!==null)return liveRoute(a,b,true);throw 0}
- const best=d.routes[0],c=best.geometry.coordinates;best.plain=best.duration;
+ const best=d.routes[0],c=best.geometry.coordinates;
  const levels=best.legs.flatMap(l=>l.annotation?.congestion||[]);
  best.live=true;
  addMargin(best,levels);
@@ -1219,11 +1219,6 @@ function listSteps(){
   look(li,instruction(s),s.distance?fmt(s.distance):'',s.geometry.coordinates);
  });
 }
-// How today compares with a normal day at this time.
-function usual(r){
- const d=(r.plain??r.duration)-(r.duration_typical||r.plain||r.duration);
- return Math.abs(d)<120?'':' '+t(d>0?'slower':'quicker',mins(Math.abs(d)));
-}
 async function route(fit){
  const a=walkTo||fromMe?here:origin,b=walkTo||dest;
  if(!a||!b)return;
@@ -1244,7 +1239,7 @@ async function route(fit){
   steps=best.legs[0].steps.map(s=>({...s,pts:s.geometry.coordinates.map(flip),at:flip(s.maneuver.location)}));
   if(fit){
    listSteps();if(best.live)item('credit',0).append(el('small',(LIVE==='tomtom'?'© TomTom':'© Mapbox')+' © OpenStreetMap'));show('preview');
-   sayTime(best.duration,t('leave',fmt(best.distance),clock(best.duration))+(by==='car'?' '+(best.live?t(best.blank>.3?'partTraffic':'withTraffic')+usual(best):t(liveNote||'noTraffic')):'')+(k!==1?' '+t('learned'):''));
+   sayTime(best.duration,t('leave',fmt(best.distance),clock(best.duration))+(by==='car'?' '+(best.live?t(best.blank>.3?'partTraffic':'withTraffic'):t(liveNote||'noTraffic')):'')+(k!==1?' '+t('learned'):''));
    fitTo(best.geometry.coordinates);
    play([{coords:best.geometry.coordinates,source:src,icon:by,color:'var(--accent)',on:'var(--on)'}]);
   }else{stopPlay();put(src,many([geo(best.geometry.coordinates)]));if(src==='route')ready.then(trafficPaint);$('note').hidden=true;guide()}
