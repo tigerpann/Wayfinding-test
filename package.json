@@ -1,0 +1,12 @@
+{
+  "name": "wayfinder-android",
+  "private": true,
+  "version": "1.0.0",
+  "description": "The Android app around the Wayfinder website",
+  "dependencies": {
+    "@capacitor/android": "8.7.2",
+    "@capacitor/cli": "8.7.2",
+    "@capacitor/core": "8.7.2",
+    "@capgo/background-geolocation": "8.6.5"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "appId": "io.github.tigerpann.wayfinder",
+  "appName": "Wayfinder",
+  "webDir": "www",
+  "server": {
+    "url": "https://tigerpann.github.io",
+    "appStartPath": "/Wayfinding-test/",
+    "errorPath": "offline.html"
+  },
+  "android": { "backgroundColor": "#e6ebf2ff" },
+  "plugins": { "SystemBars": { "initialViewportFitValueHint": "cover" } }
+}
