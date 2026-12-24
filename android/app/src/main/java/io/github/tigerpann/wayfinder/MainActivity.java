@@ -3,8 +3,11 @@ package io.github.tigerpann.wayfinder;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.webkit.RenderProcessGoneDetail;
+import android.webkit.WebView;
 import androidx.activity.OnBackPressedCallback;
 import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.WebViewListener;
 
 public class MainActivity extends BridgeActivity {
 
@@ -14,8 +17,19 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle state) {
         registerPlugin(PhonePlugin.class);
-        link = linkIn(getIntent());
+        // Not again when Android only starts this screen over.
+        link = state == null ? linkIn(getIntent()) : null;
         super.onCreate(state);
+        // Android may drop the page when memory runs out. Open it again; otherwise the whole app closes, and the map in the car with it.
+        bridge.addWebViewListener(
+            new WebViewListener() {
+                @Override
+                public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                    new android.os.Handler(getMainLooper()).post(() -> recreate());
+                    return true;
+                }
+            }
+        );
         // The back button first closes whatever is open in the page. With nothing open the app steps aside, but keeps running.
         getOnBackPressedDispatcher().addCallback(
             this,

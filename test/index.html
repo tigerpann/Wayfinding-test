@@ -1739,7 +1739,7 @@ function guide(){
  $('togo').textContent=fmt(togo);
  if(CAR){
   const kind=back?{type:'turn',modifier:'uturn'}:s.maneuver,busy_=rerouting===steps&&!back;
-  carArrow(back?ARROWS.uturn:sign(s.maneuver)).then(icon=>{if(view==='nav')tell('nav',{busy:busy_,metres:Math.round(to),act:back?t('wrongWay'):act,road:lang==='en'?roads[s.name]||s.name||'':s.name||'',type:kind.type||'',modifier:kind.modifier||'',exit:kind.exit||0,secs:Math.round(time),togo:Math.round(togo),name:named(goal.names),icon})});
+  carArrow(back?ARROWS.uturn:sign(s.maneuver)).then(icon=>{if(view==='nav')tell('nav',{to:tripNow(),busy:busy_,metres:Math.round(to),act:back?t('wrongWay'):act,road:lang==='en'?roads[s.name]||s.name||'':s.name||'',type:kind.type||'',modifier:kind.modifier||'',exit:kind.exit||0,secs:Math.round(time),togo:Math.round(togo),name:named(goal.names),icon})});
  }
 }
 // The same arrows as on the phone, as a picture the car can show.
@@ -2200,7 +2200,7 @@ if(CAR){
   area:a=>{const k=devicePixelRatio;carArea=[a.left/k,a.top/k,a.right/k,a.bottom/k];if(follow&&here)chase(view==='nav'?17.5:undefined)},
   shown:()=>{for(const t of[200,1500])setTimeout(reshow,t)},
   dark:x=>{carDark=x.on;setTheme(choice)},
-  go:x=>carGo({lat:x.lat,lng:x.lng,names:{en:x.name,he:x.name}}),
+  go:x=>carGo({lat:x.lat,lng:x.lng,names:x.names||{en:x.name,he:x.name}}),
   stop:()=>{if(view==='nav'){$('end').click();setFollow(true);chase(15.5)}},
   pan:x=>{setFollow(false);map.panBy([x.x/devicePixelRatio,x.y/devicePixelRatio],{duration:0})},
   zoom:x=>map.zoomTo(map.getZoom()+x.by,{duration:x.by%1?0:250}),

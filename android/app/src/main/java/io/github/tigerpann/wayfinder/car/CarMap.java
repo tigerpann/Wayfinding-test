@@ -47,6 +47,8 @@ public class CarMap {
     private boolean ready, closed;
     private Rect area;
     private JSONObject dark, place;
+    /** Where the trip goes, to take it up again if the page has to start over. */
+    private JSONObject trip;
 
     public CarMap(Context context, Listener listener) {
         this.context = context;
@@ -93,6 +95,7 @@ public class CarMap {
                     view.destroy();
                     if (closed) return true;
                     web = null;
+                    if (trip != null) waiting.add(script("go", trip));
                     if (window != null) attach();
                     return true;
                 }
@@ -164,14 +167,23 @@ public class CarMap {
         if (closed) return;
         if (what.equals("dark")) dark = with;
         if (what.equals("place")) place = with;
-        String script = "window.carDo&&carDo(" + JSONObject.quote(what) + "," + (with == null ? "{}" : with.toString()) + ")";
+        String script = script(what, with);
         if (web != null && (ready || what.equals("place"))) web.evaluateJavascript(script, null);
         else if (what.equals("go") || what.equals("stop") || what.equals("search")) waiting.add(script);
+    }
+
+    private static String script(String what, JSONObject with) {
+        return "window.carDo&&carDo(" + JSONObject.quote(what) + "," + (with == null ? "{}" : with.toString()) + ")";
     }
 
     /** For tests: what does the page say about itself? */
     void ask(String script, android.webkit.ValueCallback<String> answer) {
         if (web != null) web.evaluateJavascript(script, answer);
+    }
+
+    /** For tests: let the page die, as Android does when memory runs out. */
+    void kill() {
+        if (web != null) web.loadUrl("chrome://crash");
     }
 
     private class Host {
@@ -194,6 +206,8 @@ public class CarMap {
                     for (String script : waiting) web.evaluateJavascript(script, null);
                     waiting.clear();
                 }
+                if (said.optString("kind").equals("nav")) trip = said.optJSONObject("to");
+                if (said.optString("kind").equals("idle")) trip = null;
                 listener.onPage(said);
             });
         }
