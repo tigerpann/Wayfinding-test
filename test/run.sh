@@ -6,7 +6,7 @@ cd android
 adb install -r -g app/build/outputs/apk/debug/app-debug.apk
 adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 P=io.github.tigerpann.wayfinder
-adb shell am instrument -w -r -e site "http://localhost:8099/?car=1" $P.test/androidx.test.runner.AndroidJUnitRunner | tee ../out/tests.txt
+timeout 420 adb shell am instrument -w -r -e site "http://localhost:8099/?car=1" $P.test/androidx.test.runner.AndroidJUnitRunner | tee ../out/tests.txt
 adb pull /sdcard/Android/data/$P/files ../out/car || true
 # the phone app itself, with the live website
 adb emu geo fix 34.7916 32.0726

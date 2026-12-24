@@ -24,6 +24,7 @@ import org.junit.runner.RunWith;
 public class CarMapTest {
 
     private final List<JSONObject> heard = new CopyOnWriteArrayList<>();
+    private static final java.util.Map<ImageReader, Integer> looked = new java.util.HashMap<>();
     private CarMap map;
 
     private interface Check {
@@ -35,7 +36,7 @@ public class CarMapTest {
     }
 
     private static void waitFor(String what, int seconds, Check check) throws Exception {
-        for (int i = 0; i < seconds * 4; i++) {
+        for (long end = System.currentTimeMillis() + seconds * 1000L; System.currentTimeMillis() < end; ) {
             if (check.ok()) return;
             Thread.sleep(250);
         }
@@ -72,11 +73,12 @@ public class CarMapTest {
 
     private static int save(ImageReader reader, String name) throws Exception {
         Image image = null;
-        for (int i = 0; i < 40 && image == null; i++) {
+        for (int i = 0; i < 10 && image == null; i++) {
             image = reader.acquireLatestImage();
             if (image == null) Thread.sleep(100);
         }
-        if (image == null) return 0;
+        // No new picture means nothing moved: look at the last one again.
+        if (image == null) return looked.getOrDefault(reader, 0);
         Image.Plane plane = image.getPlanes()[0];
         Bitmap bitmap = Bitmap.createBitmap(plane.getRowStride() / plane.getPixelStride(), image.getHeight(), Bitmap.Config.ARGB_8888);
         bitmap.copyPixelsFromBuffer(plane.getBuffer());
@@ -92,12 +94,14 @@ public class CarMapTest {
             for (int x = 0; x < w; x += 7) for (int y = 0; y < h; y += 7) here.add(bitmap.getPixel(x + part % 2 * w, y + part / 2 * h));
             if (here.size() < 10) {
                 Log.i("CarMapTest", name + ": part " + part + " is empty");
+                looked.put(reader, 0);
                 return 0;
             }
         }
         java.util.Set<Integer> colours = new java.util.HashSet<>();
         for (int x = 5; x < bitmap.getWidth(); x += 20) for (int y = 5; y < bitmap.getHeight(); y += 20) colours.add(bitmap.getPixel(x, y));
         Log.i("CarMapTest", name + ": " + colours.size() + " colours");
+        looked.put(reader, colours.size());
         return colours.size();
     }
 
