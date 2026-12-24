@@ -644,13 +644,9 @@ const ready=new Promise(res=>map.once('load',res));
 const put=(id,data)=>ready.then(()=>map.getSource(id).setData(data));
 
 // Android's browser sometimes loses the map's picture, at the start or after a while in the background: everything is loaded and drawn,
-// but the screen stays empty, and drawing again doesn't help. Taking the canvas off the page for a moment does.
+// but the screen stays empty, and drawing again doesn't help. A new drawing area does.
 let away_=0;
-function reshow(){
- const c=map.getCanvas();if(c.style.display==='none')return;
- c.style.display='none';void c.offsetHeight;
- setTimeout(()=>{c.style.display='';map.triggerRepaint()},50);
-}
+function reshow(){const c=map.getCanvas();c.width=c.width-1;map.resize();map.redraw()}
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden)away_=Date.now();
  else if(away_&&Date.now()-away_>15000)ready.then(()=>setTimeout(reshow,150));
@@ -2202,7 +2198,7 @@ if(CAR){
  const DO={
   place:p=>{latest={coords:{latitude:p.lat,longitude:p.lng,accuracy:p.accuracy,heading:p.heading??null,speed:p.speed??null}};feeds.forEach(f=>f(latest))},
   area:a=>{const k=devicePixelRatio;carArea=[a.left/k,a.top/k,a.right/k,a.bottom/k];if(follow&&here)chase(view==='nav'?17.5:undefined)},
-  shown:()=>{setTimeout(reshow,200);setTimeout(reshow,1500)},
+  shown:()=>{for(const t of[200,1500])setTimeout(reshow,t)},
   dark:x=>{carDark=x.on;setTheme(choice)},
   go:x=>carGo({lat:x.lat,lng:x.lng,names:{en:x.name,he:x.name}}),
   stop:()=>{if(view==='nav'){$('end').click();setFollow(true);chase(15.5)}},
@@ -2218,7 +2214,7 @@ if(CAR){
  window.carDo=(what,x={})=>{DO[what]?.(x)};
  const hello=()=>twin.postMessage({car:true});hello();setInterval(hello,4000);
  addEventListener('pagehide',()=>twin.postMessage({bye:true}));
- ready.then(()=>{tell('ready',{lang});DO.me();setTimeout(reshow,300);setTimeout(reshow,2500)});
+ ready.then(()=>{tell('ready',{lang});DO.me();for(const t of[300,2000,6000])setTimeout(reshow,t)});
 }
 /* ---------- Inside the Android app ---------- */
 const PHONE=window.Capacitor?.isNativePlatform?.()&&window.Capacitor.Plugins?.Phone?window.Capacitor.Plugins:null;
