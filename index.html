@@ -356,7 +356,7 @@ svg{display:block;flex:none}
 #spots button{flex:none;display:flex;align-items:center;gap:8px;min-height:44px;max-width:200px;padding:0 15px 0 12px;border-radius:22px;background:var(--field);font-weight:550;white-space:nowrap}[dir=rtl] #spots button{padding:0 12px 0 15px}#spots button span{overflow:hidden;text-overflow:ellipsis}#spots svg{flex:none;width:20px;height:20px;color:var(--accent)}#spots .todo{background:none;box-shadow:inset 0 0 0 1.5px var(--line);color:var(--muted)}
 #keep{display:block;width:100%;min-height:46px;margin-top:10px;border-radius:14px;background:var(--field);font-weight:550}
 .topbar{display:flex;align-items:center;gap:10px;margin:0 0 10px}.topbar h2{flex:1;margin:0!important;min-width:0}
-#acct .topbar button{flex:none;display:grid;place-items:center;width:44px;height:44px;min-height:0;padding:0;border-radius:50%}#acct .topbar svg{width:21px;height:21px}
+:is(#group,#acct) .topbar button{flex:none;display:grid;place-items:center;width:44px;height:44px;min-height:0;padding:0;border-radius:50%}:is(#group,#acct) .topbar svg{width:21px;height:21px;transition:transform .3s var(--spring)}
 [dir=rtl] .topbar .flip{transform:none}[dir=rtl] .topbar .flip svg{transform:scaleX(-1)}
 /* Everything that can be tapped gives a little under the finger, and answers the mouse */
 :is(#group,#acct,#call,#tip,#traffic,#stats,#spots,#hints,#themes,#langs) button,#keep,#setoff{transition:transform .16s var(--glide),box-shadow .16s,background-color .2s,color .2s}
@@ -367,6 +367,36 @@ svg{display:block;flex:none}
 /* Moving between pages of the account window */
 #acct.deeper>:not(.topbar){animation:slip .24s var(--glide);--from:18px}#acct.back>:not(.topbar){animation:slip .24s var(--glide);--from:-18px}
 @keyframes slip{from{opacity:0;transform:translateX(calc(var(--from)*var(--dir,1)))}}
+button{-webkit-user-select:none;user-select:none}
+.topbar .shut:active svg{transform:rotate(90deg)}@media (hover:hover){.topbar .shut:hover svg{transform:rotate(90deg)}}
+/* A choice between three, with the same sliding mark as Drive, Walk, Cycle */
+:is(#group,#acct) .seg{position:relative;display:grid;grid-template-columns:repeat(3,1fr);grid-column:1/-1;gap:0;padding:4px;border:0;border-radius:18px;background:var(--field)}
+.seg:has(label:nth-of-type(2) :checked){--m:1}.seg:has(label:nth-of-type(3) :checked){--m:2}
+.seg::before{content:"";position:absolute;top:4px;bottom:4px;inset-inline-start:4px;width:calc((100% - 8px)/3);border-radius:14px;background:var(--accent);transform:translateX(calc(var(--m,0)*100%*var(--dir,1)));transition:transform .4s var(--spring)}
+:is(#group,#acct) .seg label{position:relative;margin:0;text-align:center;font-weight:550}
+:is(#group,#acct) .seg input{position:absolute;z-index:2;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+:is(#group,#acct) .seg span{position:relative;display:grid;place-items:center;min-height:44px;border-radius:14px;background:none;transition:color .25s}
+:is(#group,#acct) .seg input:checked+span{background:none;color:var(--on)}
+:is(#group,#acct) .seg input:focus-visible+span{outline:3px solid var(--text);outline-offset:-2px}
+#langs{position:relative;direction:ltr}#langs::before{content:"";position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 12px)/2);border-radius:13px;background:var(--accent);transition:transform .4s var(--spring)}
+#langs:has([data-lang=he][aria-checked=true])::before{transform:translateX(calc(100% + 4px))}
+#themes #langs button{position:relative}#themes #langs [aria-checked=true]{background:none}
+/* Opening: a window fills from the top, the main screen settles into place */
+.fresh>*{animation:rise .34s var(--glide) backwards}.fresh>:nth-child(2){animation-delay:40ms}.fresh>:nth-child(3){animation-delay:80ms}.fresh>:nth-child(4){animation-delay:120ms}.fresh>:nth-child(n+5){animation-delay:160ms}
+#group .members .new{animation:rise .4s var(--spring)}
+.hello .search{animation:drop .5s var(--glide) backwards}.hello .sheet{animation:up .5s var(--glide) backwards}@keyframes up{from{transform:translateY(60px);opacity:0}}
+.hello #account,.hello .tools>*{animation:side .5s var(--spring) backwards;animation-delay:.12s}.hello .tools>:nth-child(3){animation-delay:.17s}.hello .tools>:nth-child(4){animation-delay:.22s}.hello .tools>:nth-child(5){animation-delay:.27s}.hello .tools>:nth-child(6){animation-delay:.32s}
+@keyframes side{from{transform:translateX(calc(70px*var(--dir,1)));opacity:0}}
+/* Icons that answer */
+#theme svg{transition:transform .5s var(--spring)}#theme[aria-expanded=true] svg{transform:rotate(-60deg)}
+#me.fly svg,#start:not([hidden]) svg{animation:fly .5s var(--glide)}#start:not([hidden]) svg{animation-delay:.3s}
+@keyframes fly{40%{transform:translate(9px,-9px);opacity:0}41%{transform:translate(-9px,9px);opacity:0}}
+#start:not([hidden]) svg{animation-name:lift2}@keyframes lift2{40%{transform:translateY(-9px);opacity:0}41%{transform:translateY(9px);opacity:0}}
+.zoom button svg{transition:transform .25s var(--spring)}.zoom button:active svg{transform:scale(1.3)}
+.cheer::before,.cheer::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:50%;border:3px solid var(--accent);background:none!important;opacity:0;animation:cheer 1.2s var(--glide) 2}.cheer::after{animation-delay:.3s}
+@keyframes cheer{from{transform:scale(.6);opacity:.9}to{transform:scale(4.5);opacity:0}}
+/* Small windows fade out too */
+:is(#themes,#call,#tip){transition:opacity .15s,transform .15s,display .15s allow-discrete}:is(#themes,#call,#tip)[hidden]{opacity:0;transform:scale(.94);pointer-events:none}
 /* Windows leave as softly as they arrive */
 :is(#group,#acct){opacity:0;transform:scale(.96);transition:opacity .15s,transform .15s,overlay .15s allow-discrete,display .15s allow-discrete}
 :is(#group,#acct)[open]{opacity:1;transform:none}
@@ -382,12 +412,12 @@ svg{display:block;flex:none}
 #acct h3,#group h3{margin:16px 0 8px;font-size:1rem;font-weight:600}
 .rows{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:10px}.rows li{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.rows .face{flex:none;width:42px;height:42px}.rows .who{flex:1 1 110px;min-width:0}.rows .who b,.rows .who small{display:block;overflow:hidden;text-overflow:ellipsis}.rows .who b{font-weight:600}.rows .who small{color:var(--muted)}html[dir=ltr] .rows .who b{text-align:left}html[dir=rtl] .rows .who b{text-align:right}.rows .do{display:flex;gap:6px;flex-wrap:wrap}
 :is(#group,#acct) .rows button,#group li>button.mini{min-height:42px;padding:0 13px;border-radius:13px;font-size:.9375rem;font-weight:550}:is(#group,#acct) .rows .yes{background:var(--accent);color:var(--on)}#group li>button.mini{margin-inline-start:auto;flex:none;color:var(--text)}#group li>small:last-child{margin-inline-start:auto;color:var(--muted)}
-#acct .kinds{display:flex;gap:8px;margin:0 0 14px;padding:0;border:0}#acct .kinds label{flex:1;position:relative;margin:0}#acct .kinds input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}#acct .kinds span{display:grid;place-items:center;min-height:46px;border-radius:14px;background:var(--field);font-weight:550}#acct .kinds input:checked+span{background:var(--accent);color:var(--on)}#acct .kinds input:focus-visible+span{outline:3px solid var(--accent);outline-offset:2px}
+#acct .kinds{margin:0 0 14px}
 #acct .found{display:grid;gap:4px;margin:0 0 12px;max-height:210px;overflow:auto}#acct .found button{display:block;width:100%;padding:9px 14px;border-radius:12px;text-align:start;min-height:46px;overflow:hidden;text-overflow:ellipsis}#acct .found button small{display:block;color:var(--muted);font-weight:400}#acct .found button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--accent)}
 #acct .rows .spot{display:flex;align-items:center;gap:12px;flex:1 1 100%;min-height:54px;text-align:start;font-weight:400;font-size:1rem}#acct .rows .spot svg{flex:none;width:22px;height:22px;color:var(--accent)}
 </style>
 </head>
-<body data-view="browse">
+<body data-view="browse" class="hello">
 <div id="map" dir="ltr"></div>
 <div id="aim" aria-hidden="true" hidden></div>
 <div id="pick" class="card" role="group" data-l="pickBtn" hidden><p data-t="pickInfo"></p><div><button type="button" id="pickNo" data-t="back"></button><button type="button" id="pickYes"></button></div></div>
@@ -806,7 +836,7 @@ ready.then(()=>{
  showRail(mode()==='transit');
  // Credits stay one tap away behind the info button.
  setTimeout(()=>document.querySelector('.maplibregl-ctrl-attrib').classList.remove('maplibregl-compact-show'),6000);
- if(!calm.matches&&view==='browse'&&!origin&&!dest&&mode()!=='transit')map.easeTo({zoom:12,pitch:38,duration:2200});
+ if(!calm.matches&&view==='browse'&&!origin&&!dest&&mode()!=='transit')map.easeTo({...(here&&!handled&&!fromMe?{center:here,zoom:14.5}:{zoom:12}),pitch:38,duration:2200});
 });
 function showRail(on){ready.then(()=>RAIL.forEach(id=>map.setLayoutProperty(id,'visibility',on?'visible':'none')))}
 // Fade the network back while one trip is on show.
@@ -1721,7 +1751,7 @@ function guide(){
   if(navigator.vibrate)navigator.vibrate(200);
   const compared=endSession();
   if(walkTo){backToTrip().then(()=>{if(view!=='preview')return;const x=t('reached',name)+'. '+(compared?compared+' ':'')+$('info').textContent;$('info').textContent=$('spoken').textContent=x;fitSheet()});return}
-  clearTrip();say(t('arrived'),name+(compared?'. '+compared:''));tell('say',{text:t('arrived')+'. '+name});return;
+  cheer();clearTrip();say(t('arrived'),name+(compared?'. '+compared:''));tell('say',{text:t('arrived')+'. '+name});return;
  }
  const i=m.i;
  const s=steps[i+1]||steps[i],to=T.away?here.distanceTo(s.at):Math.max(0,T.ends[i]-m.along),back=T.wrong>25&&mode()!=='car',act=back?t('turnBack'):instruction(s);
@@ -1886,18 +1916,30 @@ function chase(zoom,quick){
  map.easeTo({center:here,bearing:heading??(nav?bearingAhead():null)??map.getBearing(),offset:nav||CAR?lookAhead():[0,0],duration:zoom?1200:quick||900,...(zoom?{zoom,pitch:onFootNow()?45:60}:{})});
  if(zoom)settle=Date.now()+1300;
 }
-// Location is only requested when the person asks for it.
+// Permission is only requested when the person asks for their location. Once it has been given, the location is there from the start.
+const loud=()=>waiting.some(f=>!f.hush); // did somebody ask, or is this the quiet look at the start?
+let handled=false;
+map.on('movestart',e=>{if(e.originalEvent)handled=true});
+async function atStart(){
+ if(CAR||here||!navigator.geolocation)return;
+ let may=false;
+ try{may=PHONE?localStorage.getItem('located')==='1':(await navigator.permissions.query({name:'geolocation'})).state==='granted'}catch{}
+ if(!may)return;
+ const go=()=>{if(!handled&&!dest&&!origin&&!fromMe&&view==='browse')map.easeTo({center:here,zoom:14.5,...(calm.matches?{duration:0}:{pitch:38,duration:1400})})};
+ go.hush=true;locate(go);
+}
 function locate(then){
  if(here){then();return}
  if(!navigator.geolocation){say(t('noGeo'),t('noGeoInfo'));return}
- waiting=[then];
+ waiting=[...waiting.filter(f=>f.hush),then];
+ if(!then.hush){$('mine').classList.add('wait');say(t('locating'),t('locatingInfo'))}
  if(watch!==null)return;
- $('mine').classList.add('wait');
- say(t('locating'),t('locatingInfo'));
  watch=navigator.geolocation.watchPosition(pos=>{if(!inPocket())gotPlace(pos)},()=>{
   if(here)return;
+  const told=loud();
   $('mine').classList.remove('wait');
   navigator.geolocation.clearWatch(watch);watch=null;waiting=[];
+  if(!told)return;
   if(fromMe){fromMe=false;$('from').value='';show('browse')}
   say(t('geoFail'),t('geoFailInfo'));
  },{enableHighAccuracy:true});
@@ -1905,11 +1947,14 @@ function locate(then){
 function gotPlace(pos){
   const {longitude:x,latitude:y}=pos.coords;
   if(!here&&(x<ISRAEL[0]||y<ISRAEL[1]||x>ISRAEL[2]||y>ISRAEL[3])){
+   const told=loud();
    $('mine').classList.remove('wait');navigator.geolocation.clearWatch(watch);watch=null;waiting=[];
+   if(!told)return;
    if(fromMe){fromMe=false;$('from').value='';show('browse')}
    say(t('outside'),t('outsideInfo'));return;
   }
   const first=!here;
+  if(first&&PHONE)try{localStorage.setItem('located','1')}catch{}
   here=new maplibregl.LngLat(x,y);
   accuracy=pos.coords.accuracy||20;
   heading=view==='nav'&&onFootNow()&&compass!==null?compass:Number.isFinite(pos.coords.heading)?pos.coords.heading:null;
@@ -1919,6 +1964,9 @@ function gotPlace(pos){
   guide();puck();onPlace();
   if(!first&&follow&&Date.now()>settle&&!gliding&&!riding)chase();
 }
+const nudge=(e,name)=>{e.classList.remove(name);void e.offsetWidth;e.classList.add(name)};
+// Arriving: two rings run out from my dot, once.
+function cheer(){const e=dot?.getElement();if(!e)return;nudge(e,'cheer');setTimeout(()=>e.classList.remove('cheer'),2600)}
 function useMine(){
  dropRoute();setPoint(false,null);fromMe=true;$('from').value=named(MINE);show('browse');
  locate(()=>{
@@ -1942,6 +1990,7 @@ map.on('pitch',()=>{const flat=map.getPitch()<=10;$('tilt').textContent=flat?'3D
 $('compass').onclick=()=>{setFollow(false);map.easeTo({bearing:0})};
 $('in').onclick=()=>map.zoomIn();
 $('out').onclick=()=>map.zoomOut();
+$('me').addEventListener('click',()=>nudge($('me'),'fly'));
 $('me').onclick=()=>locate(()=>{setFollow(true);chase(17)});
 $('tilt').onclick=()=>map.easeTo(map.getPitch()>10?{pitch:0,bearing:0,duration:900}:{pitch:62,bearing:-18,duration:1100});
 $('summary').onclick=()=>{document.body.classList.add('editing');fitSheet('peek');$('q').focus()};
@@ -2907,6 +2956,13 @@ async function keepAwake(want){
 
  /* The panel */
  const button=(text,f,cls)=>{const b=el('button',text,cls);b.type='button';b.onclick=()=>f(b);return b};
+ function topbar(win,close,back){
+  const h=win.querySelector('h2'),head=el('div',undefined,'topbar'),icon=(name,path,go,cls)=>{const b=button('',go,cls);b.innerHTML='<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg>';b.setAttribute('aria-label',t(name));return b};
+  if(back)head.append(icon('back','M15 5l-7 7 7 7',back,'flip'));
+  h.replaceWith(head);head.append(h,icon('grpClose','M6 6l12 12M18 6L6 18',close,'shut'));
+ }
+ // What is in a window comes in one after the other, only when it opens.
+ for(const win of [$('group'),$('acct')]){let timer;new MutationObserver(()=>{if(!win.open)return;win.classList.add('fresh');clearTimeout(timer);timer=setTimeout(()=>win.classList.remove('fresh'),650)}).observe(win,{attributes:true,attributeFilter:['open']})}
  function openGroup(which){screen=which;draw();if(!box.open){box.tabIndex=-1;box.showModal();box.focus()}}
  // Rows and their buttons stay in place while people move, so a tap is never lost; only the words change.
  function people(){
@@ -2914,10 +2970,10 @@ async function keepAwake(want){
   const mine_=t('you')+(elsewhere()?', '+t('seatYou'):paused?', '+t('grpNoLoc').toLowerCase():wayBad?', '+t('grpNoRoute'):out?', '+t('grpTo',iso(named(out.dest.names))):'');
   const list=[[uid,data.people[uid]],...others()],key=JSON.stringify([lang,soc.off,list.map(([id,p])=>[id,p,befriend(id,p)?.textContent])]);
   if(ul.dataset.key!==key){
-   ul.dataset.key=key;ul.textContent='';
+   const old=ul.childElementCount?new Set([...ul.children].map(x=>x.dataset.id)):null;ul.dataset.key=key;ul.textContent='';
    for(const [id,p] of list){
     const li=el('li'),face=el('div',undefined,'face'),x=el('span'),b=el('b',p.name),add=befriend(id,p);
-    b.dir='auto';showFace(face,p);x.append(b,el('small'));li.append(face,x);if(add)li.append(add);ul.append(li);
+    b.dir='auto';showFace(face,p);x.append(b,el('small'));li.append(face,x);if(add)li.append(add);li.dataset.id=id;if(old&&!old.has(id))li.classList.add('new');ul.append(li);
    }
   }
   list.forEach(([id],i)=>{
@@ -3077,9 +3133,7 @@ async function keepAwake(want){
  function drawAcct(){
   const page_=acct?acctScreen:'in',was=showing;showing=page_;
   drawPage();
-  const h=abox.querySelector('h2'),head=el('div',undefined,'topbar'),to=acct&&before_(),icon=(name,path,go,cls)=>{const b=button('',go,cls);b.innerHTML='<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg>';b.setAttribute('aria-label',t(name));return b};
-  if(to)head.append(icon('back','M15 5l-7 7 7 7',()=>page(to),'flip'));
-  h.replaceWith(head);head.append(h,icon('grpClose','M6 6l12 12M18 6L6 18',()=>abox.close(),'shut'));
+  const to=acct&&before_();topbar(abox,acct?()=>abox.close():finish,to&&(()=>page(to)));
   // Slide only when the page really changed, not when something on it was updated.
   abox.classList.remove('deeper','back');
   if(abox.open&&was&&was!==page_){void abox.offsetWidth;abox.classList.add(DEPTH[page_]<DEPTH[was]?'back':'deeper')}
@@ -3089,7 +3143,7 @@ async function keepAwake(want){
   const acts=el('div',undefined,'acts'),note=acctNote?[el('p',t(acctNote),'bad')]:[];
   if(!acct){
    const go=button(ready_?t('acctGoogle'):t('grpWait'),login,'go wide');go.disabled=!ready_;
-   acts.append(go,button(t('grpNo'),finish,'wide'));
+   acts.append(go);
    abox.append(el('h2',t('acct')),el('p',t('acctIntro')),el('p',t('acctSee')),...note,acts);return;
   }
   if(acctScreen==='del'||acctScreen==='again'){
@@ -3098,7 +3152,7 @@ async function keepAwake(want){
     b.disabled=true;
     if(again){try{const f=await fb;await(PHONE?f.a.reauthenticateWithCredential(f.auth.currentUser,await viaPhone(f)):f.a.reauthenticateWithPopup(f.auth.currentUser,google(f)))}catch(e){acctNote=reason(e);drawAcct();return}}
     erase();
-   },'go wide'),button(t('grpNo'),()=>{acctNote='';acctScreen='me';drawAcct()},'wide'));
+   },'go wide'));
    abox.append(el('h2',t('acctDelT')),el('p',t(again?'acctAgain':'acctDelInfo')),...note,acts);return;
   }
   if(PAGES[acctScreen]){PAGES[acctScreen](note);return}
@@ -3346,7 +3400,7 @@ async function keepAwake(want){
    acts.append(button(t('plcAdd'),()=>{if(list.length>=30){acctNote='plcFull';drawAcct();return}openSpot(!soc.places.home?'home':!soc.places.work?'work':'star')},'go wide'));abox.append(acts);
   },
   spot(note){
-   const kinds=el('fieldset',undefined,'kinds'),l1=el('label',t('plcName')),name=el('input'),l2=el('label',t('plcAddr')),q=el('input'),found=el('div',undefined,'found'),acts=el('div',undefined,'acts');
+   const kinds=el('fieldset',undefined,'kinds seg'),l1=el('label',t('plcName')),name=el('input'),l2=el('label',t('plcAddr')),q=el('input'),found=el('div',undefined,'found'),acts=el('div',undefined,'acts');
    for(const [k,w] of [['home','plcHome'],['work','plcWork'],['star','plcOther']]){const x=el('label'),r=el('input');r.type='radio';r.name='kind';r.value=k;r.checked=spotNow.kind===k;r.onchange=()=>{spotNow.kind=k;named_()};x.append(r,el('span',t(w)));kinds.append(x)}
    name.type=q.type='text';name.id='spotName';q.id='spotQ';l1.htmlFor=name.id;l2.htmlFor=q.id;name.maxLength=30;name.dir=q.dir='auto';name.value=spotNow.name;q.value=spotNow.text;name.placeholder=t('plcNameP');name.autocomplete=q.autocomplete='off';name.oninput=()=>spotNow.name=name.value;
    const named_=()=>{l1.hidden=name.hidden=spotNow.kind!=='star'};named_();
@@ -3379,7 +3433,7 @@ async function keepAwake(want){
    const acts=el('div',undefined,'acts'),id=linked,why=id===uid?'frOwn':isFriend(id)?'frAlready':soc.sent[id]&&!soc.req[id]?'frDone':'';
    abox.append(el('h2',t('frLinkT')),el('p',t(why||'frLinkInfo')),...note);
    if(!why)acts.append(button(t('frLinkGo'),run(async()=>{await ask(id);soc.sent[id]=true;drawAcct()},'frCant'),'go wide'));
-   acts.append(button(t(why?'grpClose':'grpNo'),()=>abox.close(),'wide'));abox.append(acts);
+   abox.append(acts);
   }
  };
  /* My friend link: #f= and my account's id. It only lets people ask. */
@@ -3414,22 +3468,24 @@ async function keepAwake(want){
   try{await f(name);screen='in';if(box.open)draw()}
   catch(e){refused=/permission/i.test(e.message+e.code)?'grpGone':'grpFail';draw()}
  }
- function draw(){
+ function draw(){drawBox();topbar(box,()=>box.close())}
+ function drawBox(){
   box.textContent='';
   if(screen==='join'){
    const [l,i]=nameField(),acts=el('div',undefined,'acts');
    box.append(el('h2',t('grpJoinT')));
    if(invited.expires===0)box.append(el('p',t('grpWait')));
-   else if(!invited.expires){box.append(el('p',t(invited.why)),button(t('grpClose'),()=>box.close()));return}
+   else if(!invited.expires){box.append(el('p',t(invited.why)));return}
    else box.append(el('p',t('grpJoinInfo',hour(invited.expires))),el('p',t('grpJoinRoute')),l,i,...problem(),acts);
-   acts.append(button(t('grpJoin'),b=>attempt(b,i,async name=>{if(gid&&gid!==invited.id)await leave();await enter(invited.id,name)}),'go wide'),button(t('grpNo'),()=>box.close(),'wide'),...instead());
+   acts.append(button(t('grpJoin'),b=>attempt(b,i,async name=>{if(gid&&gid!==invited.id)await leave();await enter(invited.id,name)}),'go wide'),...instead());
    return;
   }
   if(!gid||!data){
-   const [l,i]=nameField(),set=el('fieldset'),acts=el('div',undefined,'acts');
+   const [l,i]=nameField(),set=el('fieldset'),seg=el('div',undefined,'seg'),acts=el('div',undefined,'acts');
    set.append(el('legend',t('grpHours')));
-   for(const h of [1,3,8]){const x=el('label'),r=el('input');r.type='radio';r.name='hours';r.value=h;r.checked=h===3;x.append(r,el('span',t('hrs',h)));set.append(x)}
-   acts.append(button(t('grpCreate'),b=>attempt(b,i,async name=>{const who=guestOf;await create(name,+box.querySelector('[name=hours]:checked').value);if(who){guestOf=null;await call(who).catch(()=>{})}}),'go wide'),button(t('grpNo'),()=>box.close(),'wide'),...instead());
+   for(const h of [1,3,8]){const x=el('label'),r=el('input');r.type='radio';r.name='hours';r.value=h;r.checked=h===3;x.append(r,el('span',t('hrs',h)));seg.append(x)}
+   set.append(seg);
+   acts.append(button(t('grpCreate'),b=>attempt(b,i,async name=>{const who=guestOf;await create(name,+box.querySelector('[name=hours]:checked').value);if(who){guestOf=null;await call(who).catch(()=>{})}}),'go wide'),...instead());
    if(offer?.who!=null)box.append(el('h2',t('grp')),el('p',t('seatAsk',offer.who)+'. '+t('seatInfo')),(()=>{const d=el('div',undefined,'acts');d.append(button(t('seatGo'),b=>{b.disabled=true;screen='in';carryOn()},'go wide'));return d})());
    box.append(el('h2',t('grpNew')),el('p',t('grpIntro')),...(guestOf?[el('p',t('frWith',iso(nameOf(guestOf))))]:[]),l,i,set,...problem(),acts);
    return;
@@ -3446,7 +3502,6 @@ async function keepAwake(want){
   const off_=elsewhere();if(otherDev())acts.append(button(t('seatTake'),b=>{b.disabled=true;paused=false;claim()},'go wide'));
   acts.append(button(t('grpInvite'),b=>send(t('grpMsg'),b),off_?'wide':'go wide'),...(off_?[]:[pause]),more,button(t('grpLeave'),async()=>{box.close();await leave()}));
   if(data.meta.owner===uid)acts.append(button(t('grpEnd'),async()=>{await endAll();if(!gid)box.close()}));
-  acts.append(button(t('grpClose'),()=>box.close(),'wide'));
   box.append(el('h2',t('grp')),el('p',undefined,'time'),el('ul',undefined,'members'),alone,el('div',undefined,'pals'),...(off_?[el('p',t('seatAway'))]:[sw]),...problem(),acts);
   people();
  }
@@ -3520,6 +3575,8 @@ freshTimetable();
 // An app left open overnight picks up the new timetable too.
 let checked=Date.now();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-checked>6*36e5){checked=Date.now();freshTimetable()}});
+atStart();
+setTimeout(()=>document.body.classList.remove('hello'),1500);
 </script>
 </body>
 </html>
