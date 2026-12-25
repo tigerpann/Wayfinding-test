@@ -6,6 +6,7 @@ import static org.junit.Assert.assertTrue;
 
 import android.content.Intent;
 import android.net.Uri;
+import android.util.Log;
 import androidx.car.app.CarContext;
 import androidx.car.app.HandshakeInfo;
 import androidx.car.app.Screen;
@@ -20,6 +21,7 @@ import androidx.lifecycle.Lifecycle;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
+import io.github.tigerpann.wayfinder.Voice;
 import org.json.JSONObject;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -76,6 +78,17 @@ public class CarScreensTest {
             assertEquals(Maneuver.TYPE_DESTINATION, session.turn.kind());
             session.onPage(json("{'kind':'nav','busy':true,'metres':0,'act':'','road':'','type':'','modifier':'','exit':0,'secs':0,'togo':0,'name':'','icon':'not a picture'}"));
             home.onGetTemplate();
+            // the voice, and its button
+            assertEquals(2, ((NavigationTemplate) home.onGetTemplate()).getActionStrip().getActions().size());
+            assertTrue(session.voice);
+            session.switchVoice();
+            assertTrue(!session.voice);
+            home.onGetTemplate();
+            session.onPage(json("{'kind':'speak','text':'In 300 meters, turn right','lang':'en'}"));
+            session.onPage(json("{'kind':'speak','text':'פנו ימינה','lang':'he'}"));
+            for (String lang : new String[] { "en", "he" }) Voice.say(car, "Turn right", lang, (ok) -> Log.i("CarOpenTest", "voice " + lang + " " + ok));
+            session.onPage(json("{'kind':'hush'}"));
+            for (String lang : new String[] { "en" }) Voice.say(car, "Turn right", lang, (ok) -> Log.i("CarOpenTest", "voice again " + lang + " " + ok));
             session.onPage(json("{'kind':'say','text':'You have arrived. Home'}"));
             session.onPage(json("{'kind':'idle'}"));
             assertEquals(2, ((NavigationTemplate) home.onGetTemplate()).getActionStrip().getActions().size());

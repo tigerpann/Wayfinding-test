@@ -66,6 +66,7 @@ class MapScreen extends Screen {
             );
         ActionStrip.Builder top = new ActionStrip.Builder();
         if (session.turn != null || session.planning) {
+            if (session.turn != null) top.addAction(icon(session.voice ? R.drawable.ic_voice : R.drawable.ic_mute, session::switchVoice));
             top.addAction(
                 new Action.Builder()
                     .setTitle(car.getString(R.string.car_end))

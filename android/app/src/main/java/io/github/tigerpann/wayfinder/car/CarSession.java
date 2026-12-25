@@ -22,6 +22,7 @@ import androidx.core.content.ContextCompat;
 import androidx.lifecycle.DefaultLifecycleObserver;
 import androidx.lifecycle.LifecycleOwner;
 import io.github.tigerpann.wayfinder.R;
+import io.github.tigerpann.wayfinder.Voice;
 import java.util.ArrayList;
 import java.util.List;
 import org.json.JSONArray;
@@ -61,6 +62,9 @@ public class CarSession extends Session implements CarMap.Listener, DefaultLifec
     Turn turn;
     /** True from choosing a place until its first turn is known. */
     boolean planning;
+    /** Are directions spoken? The page decides, and phone and car agree. */
+    boolean voice = true;
+    private boolean toldNoVoice;
     private boolean navigating;
     private MapScreen home;
     private SearchScreen searching;
@@ -101,6 +105,7 @@ public class CarSession extends Session implements CarMap.Listener, DefaultLifec
     @Override
     public void onDestroy(@NonNull LifecycleOwner owner) {
         location.stop();
+        Voice.hush();
         if (navigating) {
             navigating = false;
             getCarContext().getCarService(NavigationManager.class).navigationEnded();
@@ -158,6 +163,12 @@ public class CarSession extends Session implements CarMap.Listener, DefaultLifec
         map.send("stop", null);
     }
 
+    void switchVoice() {
+        voice = !voice;
+        map.send("voice", null);
+        home.invalidate();
+    }
+
     void search(SearchScreen screen, String words) {
         searching = screen;
         map.send("search", json("text", words));
@@ -180,6 +191,7 @@ public class CarSession extends Session implements CarMap.Listener, DefaultLifec
                 break;
             case "nav":
                 planning = false;
+                voice = said.optBoolean("voice", true);
                 turn = new Turn(said, turn);
                 NavigationManager trips = getCarContext().getCarService(NavigationManager.class);
                 if (!navigating) {
@@ -188,6 +200,16 @@ public class CarSession extends Session implements CarMap.Listener, DefaultLifec
                 }
                 trips.updateTrip(turn.trip());
                 home.invalidate();
+                break;
+            case "speak":
+                Voice.say(getCarContext(), said.optString("text"), said.optString("lang", "en"), (ok) -> {
+                    if (ok || toldNoVoice) return;
+                    toldNoVoice = true;
+                    CarToast.makeText(getCarContext(), R.string.car_no_voice, CarToast.LENGTH_LONG).show();
+                });
+                break;
+            case "hush":
+                Voice.hush();
                 break;
             case "idle":
                 turn = null;

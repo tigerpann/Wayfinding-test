@@ -12,4 +12,5 @@
     <string name="car_on">Wayfinder מוצגת במסך הרכב</string>
     <string name="car_m">מ׳</string>
     <string name="car_km">ק״מ</string>
+    <string name="car_no_voice">אין בטלפון קול בעברית, ולכן ההוראות יישארו בלי קול.</string>
 </resources>

@@ -108,6 +108,21 @@ public class PhonePlugin extends Plugin {
         call.resolve();
     }
 
+    /** Spoken directions. Answers ok:false when the phone has no voice for the language. */
+    @PluginMethod
+    public void speak(PluginCall call) {
+        String text = call.getString("text", ""), lang = call.getString("lang", "en");
+        getActivity().runOnUiThread(() -> Voice.say(getContext(), text, lang, (ok) -> call.resolve(new JSObject().put("ok", ok))));
+    }
+
+    @PluginMethod
+    public void hush(PluginCall call) {
+        getActivity().runOnUiThread(() -> {
+            Voice.hush();
+            call.resolve();
+        });
+    }
+
     /** The link that opened the app, once. */
     @PluginMethod
     public void link(PluginCall call) {

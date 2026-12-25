@@ -12,4 +12,5 @@
     <string name="car_on">Wayfinder is on your car screen</string>
     <string name="car_m">m</string>
     <string name="car_km">km</string>
+    <string name="car_no_voice">This phone has no English voice, so directions stay silent.</string>
 </resources>
