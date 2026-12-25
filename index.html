@@ -890,7 +890,7 @@ ready.then(()=>{
  line('red-casing','red',11);line('red-line','red',8);
  const beside={'line-offset':['interpolate',['linear'],['zoom'],9,['*',['get','side'],3],14,['*',['get','side'],7],18,['*',['get','side'],16]]};
  const grow=(thin,full)=>{const e=width(thin),k=['+',1,['*',full/thin-1,['get','main']]];return e.map((v,i)=>i>3&&i%2===0?['*',v,k]:v)};
- line('mates-casing','mates',7.5,{...beside,'line-width':grow(7.5,12.8)});line('mates','mates',4,{...beside,'line-color':['get','color'],'line-width':grow(4,7.7)});
+ line('mates-casing','mates',7.5,{...beside,'line-width':grow(7.5,9.6)});line('mates','mates',4,{...beside,'line-color':['get','color'],'line-width':grow(4,5.7)});
  line('route-casing','route',12.8);line('route','route',7.7);line('gone','gone',7.7);
  line('ride-casing','ride',16);line('ride','ride',12);
  line('ride-soon-casing','ride-soon',16);line('ride-soon','ride-soon',12);
@@ -2948,39 +2948,78 @@ async function keepAwake(want){
 
  /* Friends on the shared drive: on their road, on their own line, always clearly behind me or in front of me */
  /* Who has the middle of the road where. Along each friend's route: my route comes first, then the friends in order.
-    The first one on a stretch gets the middle, the next ones go beside it. Worked out again only when a route changes. */
+    The first one on a stretch gets the middle. The next ones go beside it, on the side where they will leave it, so the lines don't cross at the split. Worked out again only when a route changes. */
  let plans={},planned='',mark=0;const stamps=new WeakMap(),stampOf=o=>{if(!stamps.has(o))stamps.set(o,++mark);return stamps.get(o)};
- let STEP=4;const GLIDE=10,NEXT=[0,1,2,-1,-2,3,-3,4,-4];
+ let STEP=4;const GLIDE=10,TURN_OVER=600;
  function planLanes(list){ // list: [id, {p,at,len}]
   const mine=view!=='browse'&&steps.length?lineNow():null;
   const railShown=mode()==='transit',key=railShown+'|'+(mine?stampOf(mine):0)+'|'+list.map(([id,L])=>id+stampOf(L)).join();
   if(key===planned)return;
-  planned=key;plans={};STEP=Math.max(0,...list.map(x=>x[1].len))>25000?10:4; // coarser on long trips, to keep the app smooth
+  const before=plans;planned=key;plans={};STEP=Math.max(0,...list.map(x=>x[1].len))>25000?10:4; // coarser on long trips, to keep the app smooth
   const o=(mine||list[0]?.[1])?.p[0];if(!o)return;
   const kx=111320*Math.cos(o.lat*Math.PI/180),cells=new Map(),C=30;
   const walk=(L,f)=>{for(let i=1,m=0;i<L.p.length;i++){
    const a=L.p[i-1],b=L.p[i],ax=(a.lng-o.lng)*kx,ay=(a.lat-o.lat)*111320,dx=(b.lng-o.lng)*kx-ax,dy=(b.lat-o.lat)*111320-ay,len=Math.hypot(dx,dy)||1,span=L.at[i]-L.at[i-1];
    for(;m<=L.at[i];m+=STEP){const u=span?(m-L.at[i-1])/span:0;f(ax+dx*u,ay+dy*u,dx/len,dy/len,m)}
   }};
-  const add=(x,y,ux,uy,side)=>{const k=Math.floor(x/C)*1e6+Math.floor(y/C);cells.has(k)?cells.get(k).push([x,y,ux,uy,side]):cells.set(k,[[x,y,ux,uy,side]])};
-  if(mine)walk(mine,(x,y,ux,uy)=>add(x,y,ux,uy,0));
-  for(const [id,L,,rail] of list){
-   if(rail&&railShown)walk(rail,(x,y,ux,uy)=>add(x,y,ux,uy,0));
+  const add=(x,y,ux,uy,side,L,m)=>{const k=Math.floor(x/C)*1e6+Math.floor(y/C),v=[x,y,ux,uy,side,L,m];cells.has(k)?cells.get(k).push(v):cells.set(k,[v])};
+  if(mine)walk(mine,(x,y,ux,uy,m)=>add(x,y,ux,uy,0,mine,m));
+  const flat=(L,m)=>{const q=pointAt(L,Math.max(0,Math.min(L.len,m)));return[(q.lng-o.lng)*kx,(q.lat-o.lat)*111320]};
+  // On which side of R does L leave after the stretch, or if they stay together, from which side did it come? 1 is right.
+  const sideOf=(L,R,q)=>{
+   const a=dirAt(R,Math.max(0,q.r1-6))*Math.PI/180,b=dirAt(R,Math.min(R.len,q.r0+6))*Math.PI/180;
+   const look=(l,r,go,turn)=>{
+    const p=flat(R,r);
+    for(let D=20;D<=(go>0?Math.max(L.len,R.len)*2:160);D*=2){
+     const x=flat(L,l+go*D),y=flat(R,r+go*D);if(Math.hypot(x[0]-y[0],x[1]-y[1])<14)continue;
+     // Angles as seen when looking along the stretch, away from it
+     const at=v=>{const w=[v[0]-p[0],v[1]-p[1]];return Math.hypot(...w)<3?0:Math.atan2(w[0]*go,w[1]*go)-turn},d=Math.atan2(Math.sin(at(x)-at(y)),Math.cos(at(x)-at(y)));
+     if(Math.abs(d)>.12)return Math.sign(d)*go;
+    }
+    return 0;
+   };
+   return look(q.to,q.r1,1,a)||look(q.from,q.r0,-1,b)||1;
+  };
+  // How far along my route each friend stays with me: whoever leaves first gets the outside.
+  if(mine)for(const e of list){let end=-1,last=null;walk(e[1],(x,y,ux,uy,m)=>{
+    const cx=Math.floor(x/C),cy=Math.floor(y/C);
+    for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(const [qx,qy,vx,vy,,,r] of cells.get((cx+i)*1e6+cy+j)||[])if(ux*vx+uy*vy>.8&&Math.hypot(qx-x,qy-y)<11&&(last===null||m-last<60)){last=m;end=Math.max(end,r)}
+   });e.end=end}
+  for(const entry of [...list].sort((a,b)=>!!a[3]-!!b[3]||(b.end??-1)-(a.end??-1))){
+   const [id,L,,rail]=entry;
+   if(rail&&railShown)walk(rail,(x,y,ux,uy,m)=>add(x,y,ux,uy,0,rail,m));
    const pts=[];
    walk(L,(x,y,ux,uy,m)=>{
-    const taken=new Set(),cx=Math.floor(x/C),cy=Math.floor(y/C);
-    for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(const [qx,qy,vx,vy,side] of cells.get((cx+i)*1e6+cy+j)||[]){
-     const dot_=ux*vx+uy*vy,rx=qx-x,ry=qy-y;
+    const taken=new Set(),cx=Math.floor(x/C),cy=Math.floor(y/C);let ref=null,r=0,near=Infinity,back=false;
+    for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(const [qx,qy,vx,vy,side,R,rm] of cells.get((cx+i)*1e6+cy+j)||[]){
+     const dot_=ux*vx+uy*vy,rx=qx-x,ry=qy-y,along=Math.abs(rx*ux+ry*uy);
      // The same road: within 11 m sideways, next to each other, in either direction.
-     if(Math.abs(dot_)>.8&&Math.abs(rx*uy-ry*ux)<11&&Math.abs(rx*ux+ry*uy)<=STEP/2+.6)taken.add(dot_>0?side:-side||0);
+     if(Math.abs(dot_)>.8&&Math.abs(rx*uy-ry*ux)<11&&along<=STEP/2+.6){
+      const v=dot_>0?side:-side||0;taken.add(v);
+      if(v===0&&along<near){near=along;ref=R;r=rm;back=dot_<0}
+     }
     }
-    pts.push({x,y,ux,uy,m,side:NEXT.find(v=>!taken.has(v))??0});
+    pts.push({x,y,ux,uy,m,taken,ref,r,back,side:0});
    });
-   // Stretches, without the short flickers at junctions
+   // Whole stretches with the same company. A short gap doesn't end one, and a brief touch at a junction doesn't make one.
+   const shared=[];
+   for(const q of pts){
+    if(!q.ref)continue;
+    const g=shared.at(-1);
+    if(g&&g.ref===q.ref&&g.back===q.back&&q.m-g.to<=45){g.to=q.m;g.r1=q.r}
+    else shared.push({ref:q.ref,back:q.back,from:q.m,to:q.m,r0:q.r,r1:q.r});
+   }
    let runs=[];
-   for(const q of pts){const r=runs.at(-1);r&&r.side===q.side?r.to=q.m+STEP:runs.push({from:q.m,to:q.m+STEP,side:q.side})}
-   for(let i=0;runs.length>1&&i<runs.length;)if(runs[i].to-runs[i].from<(i&&i<runs.length-1?45:9)){const near=runs[i-1]||runs[i+1];if(i)near.to=runs[i].to;else near.from=runs[i].from;runs.splice(i,1);i=0}else i++;
-   runs=runs.reduce((a,r)=>{const l=a.at(-1);l&&l.side===r.side?l.to=r.to:a.push(r);return a},[]);
+   for(const g of shared){
+    const edge=g.from<STEP||g.to>L.len-STEP*2;if(g.to-g.from<(edge?8:12))continue;
+    const taken=new Set(pts.filter(q=>q.m>=g.from&&q.m<=g.to).flatMap(q=>[...q.taken])),way=g.back?1:sideOf(L,g.ref,g);
+    g.side=[1,2,3,4,-1,-2,-3,-4].map(n=>n*way).find(n=>!taken.has(n))??way;
+    const l=runs.at(-1),to=g.to+STEP;
+    if(l&&g.from-l.to<=STEP)l.to=g.from;else if(g.from>0)runs.push({from:l?l.to:0,to:g.from,side:0});
+    runs.push({from:g.from,to,side:g.side});
+   }
+   const l_=runs.at(-1);if(!l_||l_.to<L.len)runs.push({from:l_?l_.to:0,to:L.len+1,side:0});
+   runs=runs.filter(r=>r.to>r.from).reduce((a,r)=>{const l=a.at(-1);l&&l.side===r.side?l.to=r.to:a.push(r);return a},[]);
    if(runs.length){runs[0].from=0;runs.at(-1).to=L.len+1}
    // My own start is known exactly, so meet there and not at the nearest step.
    if(mine)for(let i=1;i<runs.length;i++){const n=nearOn(L,mine.p[0]);if(n.d<11&&Math.abs(n.along-runs[i].from)<=STEP*3&&runs[i].side){runs[i-1].to=runs[i].from=Math.max(.5,n.along)}}
@@ -2989,13 +3028,18 @@ async function keepAwake(want){
     const a=runs[i-1],b=runs[i],into=Math.abs(b.side)>=Math.abs(a.side),r=into?a:b,len=Math.min(GLIDE,(r.to-r.from)*.45);
     b.cut=into?[a.to-len,a.to]:[a.to,a.to+len];
    }
-   plans[id]={L,runs};
-   for(const q of pts)add(q.x,q.y,q.ux,q.uy,runs.find(r=>q.m<r.to)?.side??0);
+   const was=before[id];plans[id]={L,runs,was:was&&was.L===L&&JSON.stringify(was.runs)!==JSON.stringify(runs)?was.runs:null,t:performance.now()};
+   for(const q of pts)add(q.x,q.y,q.ux,q.uy,runs.find(r=>q.m<r.to)?.side??0,L,q.m);
   }
  }
  // Where a friend's line sits at a point of their route: 0 is the middle. It slides over between stretches.
+ const turningOver=id=>{const p=plans[id];if(!p?.was)return 1;const u=calm.matches?1:(performance.now()-p.t)/TURN_OVER;if(u>=1){p.was=null;return 1}return u*u*(3-2*u)};
  function laneAt(id,m){
-  const runs=plans[id]?.runs;if(!runs?.length)return 0;
+  const u=turningOver(id),now_=laneIn(plans[id]?.runs,m);
+  return u<1?laneIn(plans[id].was,m)*(1-u)+now_*u:now_;
+ }
+ function laneIn(runs,m){
+  if(!runs?.length)return 0;
   let side=runs[0].side;
   for(let i=1;i<runs.length;i++){
    const [a,b]=runs[i].cut;if(m<=a)break;
@@ -3008,7 +3052,7 @@ async function keepAwake(want){
  const scale_=()=>{const z=map.getZoom();return{z,mpp:40075016*Math.cos(map.getCenter().lat*Math.PI/180)/(512*2**z),px:z<14?3+(Math.max(9,z)-9)/5*4:7+(Math.min(18,z)-14)/4*9}};
  function pieces(id,L,from,color,start=null){
   const runs=plans[id]?.runs||[{from:0,to:L.len+1,side:0}],cuts=[from];
-  runs.forEach((r,i)=>{if(i)for(let k=0;k<=24;k++)cuts.push(r.cut[0]+(r.cut[1]-r.cut[0])*k/24)});
+  [...runs,...plans[id]?.was||[]].forEach(r=>{if(r.cut)for(let k=0;k<=24;k++)cuts.push(r.cut[0]+(r.cut[1]-r.cut[0])*k/24)});
   const own_=laneAt(id,from),lead=start!==null&&Math.abs(start-own_)>.06;
   const past=lead?Math.min(L.len,from+LEAD):from;if(lead)cuts.push(past);
   cuts.push(L.len);
@@ -3132,7 +3176,7 @@ async function keepAwake(want){
     e.style.visibility=dir===null?'hidden':'';
     if(dir!==null){const p=map.project(c.pos),q=map.project(shift(c.pos,dir,Math.max(2,mpp*12))),to=Math.atan2(q.x-p.x,p.y-q.y)*180/Math.PI;c.face=c.face===undefined?to:c.face+spin(c.face,to)*ease(200);e.style.transform=`rotate(${c.face}deg) scale(var(--s,1))`}
    }
-   if(x-lastLines>(ids.some(id=>cars[id].near)?120:300)){lastLines=x;mates(!!(gid&&data))}
+   if(x-lastLines>(ids.some(id=>plans[id]?.was)?50:ids.some(id=>cars[id].near)?120:300)){lastLines=x;mates(!!(gid&&data))}
   };
   requestAnimationFrame(step);
  }
