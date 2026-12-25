@@ -445,6 +445,12 @@ button{-webkit-user-select:none;user-select:none}
 /* Voice: the waves leave when it is off */
 #voice{color:var(--accent)}#voice.off{color:var(--muted)}#voice .waves path{transition:opacity .25s,transform .35s var(--spring);transform-origin:12px 12px}#voice .waves path+path{transition-delay:.06s}#voice .cross{opacity:0;transform:scale(.4);transform-origin:18.5px 12px;transition:opacity .2s,transform .3s var(--spring)}
 #voice.off .waves path{opacity:0;transform:scale(.6)}#voice.off .cross{opacity:1;transform:none}
+/* My speed */
+#speed{position:fixed;z-index:2;inset-inline-start:calc(var(--edge) + env(safe-area-inset-left,0px));bottom:calc(var(--sheet) + 50px);display:grid;place-content:center;justify-items:center;width:78px;height:78px;border-radius:26px;pointer-events:none;transition:bottom .42s var(--glide),opacity .2s,background-color .45s,color .45s;animation:pop .4s var(--spring)}
+#speed[hidden]{display:none}#speed b{font-size:2rem;font-weight:700;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}#speed small{margin-top:3px;color:var(--muted);font-size:.8125rem;font-weight:550}
+[data-sheet=full] #speed{opacity:0}
+@media (min-width:700px){#speed{inset-inline-start:424px;bottom:50px}[data-sheet=full] #speed{opacity:1}}
+@media (max-height:560px) and (max-width:699px){#speed{width:64px;height:64px;border-radius:22px}#speed b{font-size:1.625rem}}
 /* Closing: the X answers in red */
 :is(#group,#acct) .topbar .shut:is(:active,.hit){background:#e5383b;color:#fff}:is(#group,#acct) .topbar .shut.hit{transition:none}:is(#group,#acct) .topbar .shut.hit svg{transform:rotate(180deg)}
 /* The account is a side bar, on the side of its button */
@@ -551,6 +557,7 @@ button{-webkit-user-select:none;user-select:none}
 </main>
 <dialog class="card" id="group" data-l="grp"></dialog>
 <dialog class="card" id="acct" data-l="acct"></dialog>
+<div class="card" id="speed" hidden><b></b><small data-t="kmh"></small></div>
 <div class="card" id="themes" hidden><div id="langs" role="radiogroup" data-l="lang"><button type="button" role="radio" data-lang="en" lang="en">English</button><button type="button" role="radio" data-lang="he" lang="he">עברית</button></div><div id="themeList" role="radiogroup" data-l="theme"></div></div>
 <div class="sr" id="spoken" aria-live="polite"></div>
 <script>
@@ -579,7 +586,7 @@ plc:'Saved places',pickBtn:'Pick on the map',pickInfo:'Move the map to put the p
   grpCmp:d=>d===0?'Arrives same time as you':'Arrives '+(d>0?mins(d)+' after you':mins(-d)+' before you'),grpHere:n=>`${n} has arrived`,
   grpOffer:(n,x)=>`${n} is heading to ${x}`,grpGo:'Join trip',tog:{car:'Drive together',foot:'Walk together',bike:'Cycle together',transit:'Ride together'},grpSent:'Your group can see this trip',grpTell:'Tell them in a message',
   start:'Start',startFoot:'Start walking',startBike:'Start cycling',startHereNow:'Start from my location',now:'Now',reached:x=>`You’re at ${x}`,arrival:'arrival',left:'time left',dist:'distance',end:'End',view:v=>`Switch to ${v} view`,
-  seek:'Search for a place',recent:'Recent',recentClear:'Clear all',recentDel:n=>'Remove '+n,again_:n=>'Continue to '+n+'?',againYes:'Continue',againNo:'No thanks',voiceOn:'Voice directions',voiceNo:'This device has no English voice, so directions stay silent.',less:'Make smaller',where:'Where to?',whereInfo:'Type a start and destination, or tap the map twice.',rail:'Light rail',othersSoon:'The Purple and Green lines aren’t open yet.',railSoon:'Tap a station to begin. Trips may use lines that aren’t open yet.',
+  seek:'Search for a place',recent:'Recent',recentClear:'Clear all',recentDel:n=>'Remove '+n,again_:n=>'Continue to '+n+'?',againYes:'Continue',againNo:'No thanks',voiceOn:'Voice directions',kmh:'km/h',voiceNo:'This device has no English voice, so directions stay silent.',less:'Make smaller',where:'Where to?',whereInfo:'Type a start and destination, or tap the map twice.',rail:'Light rail',othersSoon:'The Purple and Green lines aren’t open yet.',railSoon:'Tap a station to begin. Trips may use lines that aren’t open yet.',
   finding:'Finding a route…',again:'Finding a new route…',wrongWay:'Wrong way',turnBack:'Turn around',leave:(d,t)=>`${d}. Leave now, arrive ${t}.`,noRoute:'No route found',noRouteInfo:'Check your connection or try different places.',offRoute:'You’re off the route. Trying to find a new one…',
   youThere:'You’re there',walkTo:x=>`Walk to ${x}`,yourDest:'your destination',about:(d,t,r)=>`${d}, about ${t}${r?' (estimate)':''}`,board:x=>`Board at ${x}`,change:x=>`Change at ${x}`,getOff:x=>`Get off at ${x}`,toward:(n,x)=>`${n} toward ${x.join(' or ')}`,notOpen:'Not open yet',lineNotOpen:l=>`${l}, not open yet`,stops:(n,t)=>`${n} stop${n>1?'s':''}, about ${t}`,
   leaveNow:'Leave now',leaveAt:'Leave at',arriveBy:'Arrive by',time:'Date and time',
@@ -604,7 +611,7 @@ plc:'מקומות שמורים',pickBtn:'לבחור על המפה',pickInfo:'ה�
   grpCmp:d=>d===0?'הגעה יחד איתך':'הגעה '+(d>0?mins(d)+' אחריך':mins(-d)+' לפניך'),grpHere:n=>`${n} כבר ביעד`,
   grpOffer:(n,x)=>`${n} בדרך אל ${x}`,grpGo:'הצטרפות לנסיעה',tog:{car:'נוסעים ביחד',foot:'הולכים ביחד',bike:'רוכבים ביחד',transit:'ברכבת ביחד'},grpSent:'הקבוצה רואה את הנסיעה הזו',grpTell:'לספר להם בהודעה',
   start:'יוצאים לדרך',startFoot:'מתחילים ללכת',startBike:'מתחילים לרכוב',startHereNow:'יציאה מהמיקום שלי',now:'עכשיו',reached:x=>`הגעתם אל ${x}`,arrival:'הגעה',left:'זמן שנותר',dist:'מרחק',end:'סיום',view:v=>`מעבר לתצוגת ${v}`,
-  seek:'חיפוש מקום',recent:'אחרונים',recentClear:'ניקוי הרשימה',recentDel:n=>'הסרת '+n,again_:n=>'להמשיך אל '+n+'?',againYes:'להמשיך',againNo:'לא תודה',voiceOn:'הוראות קוליות',voiceNo:'אין במכשיר הזה קול בעברית, ולכן ההוראות יישארו בלי קול.',less:'הקטנה',where:'לאן נוסעים?',whereInfo:'הקלידו מוצא ויעד, או הקישו פעמיים על המפה.',rail:'הרכבת הקלה',othersSoon:'הקו הסגול והקו הירוק עדיין לא נפתחו.',railSoon:'הקישו על תחנה כדי להתחיל. ייתכן שהמסלול ישתמש בקווים שטרם נפתחו.',
+  seek:'חיפוש מקום',recent:'אחרונים',recentClear:'ניקוי הרשימה',recentDel:n=>'הסרת '+n,again_:n=>'להמשיך אל '+n+'?',againYes:'להמשיך',againNo:'לא תודה',voiceOn:'הוראות קוליות',kmh:'קמ״ש',voiceNo:'אין במכשיר הזה קול בעברית, ולכן ההוראות יישארו בלי קול.',less:'הקטנה',where:'לאן נוסעים?',whereInfo:'הקלידו מוצא ויעד, או הקישו פעמיים על המפה.',rail:'הרכבת הקלה',othersSoon:'הקו הסגול והקו הירוק עדיין לא נפתחו.',railSoon:'הקישו על תחנה כדי להתחיל. ייתכן שהמסלול ישתמש בקווים שטרם נפתחו.',
   finding:'מחפשים מסלול…',again:'מחפשים מסלול חדש…',wrongWay:'כיוון הפוך',turnBack:'הסתובבו לאחור',leave:(d,t)=>`${d}. ביציאה עכשיו תגיעו ב־${t}.`,noRoute:'לא נמצא מסלול',noRouteInfo:'בדקו את החיבור לאינטרנט או נסו מקומות אחרים.',offRoute:'סטיתם מהמסלול. מחפשים מסלול חדש…',
   youThere:'הגעתם',walkTo:x=>`הליכה אל ${x}`,yourDest:'היעד',about:(d,t,r)=>`${d}, כ־${t}${r?' (הערכה)':''}`,board:x=>`עלייה בתחנת ${x}`,change:x=>`החלפה בתחנת ${x}`,getOff:x=>`ירידה בתחנת ${x}`,toward:(n,x)=>`${n} לכיוון ${x.join(' או ')}`,notOpen:'טרם נפתח',lineNotOpen:l=>`${l}, טרם נפתח`,stops:(n,t)=>`${n===1?'תחנה אחת':n+' תחנות'}, כ־${t}`,
   leaveNow:'יציאה עכשיו',leaveAt:'יציאה בשעה',arriveBy:'הגעה עד',time:'תאריך ושעה',
@@ -1047,7 +1054,7 @@ function show(v){
  const nav=v==='nav',rail=mode()==='transit';
  if(v!=='browse')seeking=false;else if(origin?!dest:dest&&!fromMe)seeking=true; // one end is still missing
  paintSeek();drawAgain();if(v==='preview'&&dest)noteRecent(dest);
- $('voice').hidden=v!=='nav'||!canTalk;
+ $('voice').hidden=v!=='nav'||!canTalk;drawPace();
  $('f').hidden=nav;$('summary').hidden=nav;$('turn').hidden=!nav;
  $('plan').hidden=nav;$('live').hidden=!nav;
  $('start').hidden=!(v==='preview'&&!rail);
@@ -1733,6 +1740,31 @@ function sense(coords){
  if(dir!==null){travel.dir=dir;travel.known=now}else if(now-travel.known>(wheels?90000:6000))travel.dir=null;
  travel.t=now;
 }
+// My speed in km/h: from the GPS itself when it says so, otherwise from the distance of the last few seconds.
+let pace_=null,paceAt=0,shownPace=null,paceTimer;
+function readPace(coords){
+ const now=Date.now();let v=null;
+ if(Number.isFinite(coords.speed)&&coords.speed!==null&&coords.speed>=0)v=coords.speed;
+ else if(accuracy<=40){
+  const old=travel.trail.findLast(p=>now-p.t>=2500);
+  if(old&&now-old.t<9000){const d=here.distanceTo(old.ll);v=d<Math.max(4,accuracy*.4)?0:d/((now-old.t)/1000)}
+ }
+ if(v!==null&&v<70){
+  v*=3.6;paceAt=now;
+  pace_=pace_===null||Math.abs(v-pace_)>25?v:pace_+(v-pace_)*.65; // steady, without lagging behind
+  if(v<2.5)pace_=0;
+ }
+ drawPace();
+}
+function drawPace(){
+ clearTimeout(paceTimer);
+ const on=view==='nav'&&!onFootNow(),box=$('speed');box.hidden=!on;
+ if(!on)return;
+ // Without news, as in a tunnel, don't pretend to know. Standing still often brings no news either.
+ const old=Date.now()-paceAt>6000,text=pace_===null||old&&pace_>3?'–':String(Math.round(pace_)),b=box.firstChild;
+ if(text!==shownPace){shownPace=text;b.textContent=text}
+ paceTimer=setTimeout(drawPace,2000);
+}
 const carWay=()=>view==='nav'&&!onFootNow()&&mode()==='car'&&travel.dir!==null?Math.round(travel.dir)%360:null;
 
 // The route as one line measured in metres, and how far along it I am.
@@ -2133,7 +2165,7 @@ function gotPlace(pos){
   here=new maplibregl.LngLat(x,y);
   accuracy=pos.coords.accuracy||20;
   heading=view==='nav'&&onFootNow()&&compass!==null?compass:Number.isFinite(pos.coords.heading)?pos.coords.heading:null;
-  sense(pos.coords);
+  sense(pos.coords);readPace(pos.coords);
   dot?riding||dot.setLngLat(here):dot=marker('puck',DOT,here,{rotationAlignment:'map',pitchAlignment:'map'});
   if(first){$('mine').classList.remove('wait');if(!trip&&!dest)idle();const run=waiting;waiting=[];run.forEach(f=>f());mineFirst()}
   guide();puck();onPlace();
@@ -2454,7 +2486,7 @@ if(CAR){
   getCurrentPosition:(f,no)=>latest?f(latest):no?.({code:2})}});
  const DO={
   place:p=>{latest={coords:{latitude:p.lat,longitude:p.lng,accuracy:p.accuracy,heading:p.heading??null,speed:p.speed??null}};feeds.forEach(f=>f(latest))},
-  area:a=>{const k=devicePixelRatio;carArea=[a.left/k,a.top/k,a.right/k,a.bottom/k];if(follow&&here)chase(view==='nav'?17.5:undefined)},
+  area:a=>{const k=devicePixelRatio;carArea=[a.left/k,a.top/k,a.right/k,a.bottom/k];const p=$('speed').style;p.left=carArea[0]+12+'px';p.right='auto';p.bottom=innerHeight-carArea[3]+12+'px';if(follow&&here)chase(view==='nav'?17.5:undefined)},
   shown:()=>{for(const t of[200,1500])setTimeout(reshow,t)},
   dark:x=>{carDark=x.on;setTheme(choice)},
   go:x=>carGo({lat:x.lat,lng:x.lng,names:x.names||{en:x.name,he:x.name}}),
