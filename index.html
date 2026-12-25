@@ -3004,20 +3004,27 @@ async function keepAwake(want){
   return side;
  }
  const LEAD=14;
+ // Zoom, metres per pixel, and the spacing of the lines in pixels
+ const scale_=()=>{const z=map.getZoom();return{z,mpp:40075016*Math.cos(map.getCenter().lat*Math.PI/180)/(512*2**z),px:z<14?3+(Math.max(9,z)-9)/5*4:7+(Math.min(18,z)-14)/4*9}};
  function pieces(id,L,from,color,start=null){
   const runs=plans[id]?.runs||[{from:0,to:L.len+1,side:0}],cuts=[from];
-  runs.forEach((r,i)=>{if(i)for(let k=0;k<=12;k++)cuts.push(r.cut[0]+(r.cut[1]-r.cut[0])*k/12)});
+  runs.forEach((r,i)=>{if(i)for(let k=0;k<=24;k++)cuts.push(r.cut[0]+(r.cut[1]-r.cut[0])*k/24)});
   const own_=laneAt(id,from),lead=start!==null&&Math.abs(start-own_)>.06;
-  if(lead)for(let k=1;k<=10;k++)cuts.push(from+LEAD*k/10);
+  const past=lead?Math.min(L.len,from+LEAD):from;if(lead)cuts.push(past);
   cuts.push(L.len);
   const at=cuts.filter(m=>m>=from&&m<=L.len).sort((a,b)=>a-b),out=[],xy=m=>{const q=pointAt(L,m);return[q.lng,q.lat]};
   let v=0;
+  if(lead){
+   const {px,mpp}=scale_(),c=[],end=laneAt(id,past);
+   for(let k=0;k<=28;k++){const u=k/28,m=from+(past-from)*u,q=shift(pointAt(L,m),dirAt(L,m)+90,(laneAt(id,m)+(start-own_)*(1-u*u*(3-2*u)))*px*mpp);c.push([q.lng,q.lat])}
+   out.push(geo(c,{color,side:0,main:Math.max(0,1-Math.abs(end))}));
+  }
   for(let i=1;i<at.length;i++){
-   const a=at[i-1],b=at[i];if(b-a<.2)continue;
+   const a=at[i-1],b=at[i];if(b-a<.2||lead&&b<=past+.01)continue;
    const c=[xy(a)];while(v<L.at.length&&L.at[v]<=a)v++;
    while(v<L.at.length&&L.at[v]<b){c.push([L.p[v].lng,L.p[v].lat]);v++}
    c.push(xy(b));
-   const mid=(a+b)/2,u=lead?Math.min(1,(mid-from)/LEAD):1,side=+(laneAt(id,mid)+(u<1?(start-own_)*(1-u*u*(3-2*u)):0)).toFixed(2);
+   const side=+laneAt(id,(a+b)/2).toFixed(2);
    out.push(geo(c,{color,side,main:Math.max(0,1-Math.abs(side))}));
   }
   return out;
@@ -3063,7 +3070,13 @@ async function keepAwake(want){
  // How far ahead of me a friend is, when we're on the same road going the same way.
  function beside(c,along){
   if(!c.L||rideAlong===null||view!=='nav')return null;
-  const T=lineNow(),d=dirAt(c.L,along),n=nearOn(T,linePoint(c.L,along),d,rideAlong);
+  const T=lineNow(),d=dirAt(c.L,along),at_=linePoint(c.L,along),n=nearOn(T,at_,d,rideAlong);
+  // Before my route starts or after it ends there is nothing of it to sit on: they stay on their own line, at their own place.
+  if(n.d>2.5&&(n.along<.5||n.along>T.len-.5)){
+   const end=n.along<.5?0:T.len,q=linePoint(T,end),away=q.distanceTo(at_);if(away>NEAR*1.5)return null;
+   const bend=Math.abs(spin(toward(q,at_),dirAt(T,end)));
+   if(end?bend<70:bend>110)return{T:c.L,at:along,gap:end?end+away-rideAlong:-away-rideAlong,back:false,own:true};
+  }
   const turn=Math.abs(spin(d,n.dir));
   return n.d<20&&(turn<50||turn>130)?{T,at:n.along,gap:n.along-rideAlong,back:turn>130}:null;
  }
@@ -3084,8 +3097,7 @@ async function keepAwake(want){
    if(!ids.length||!data){drifting=false;return}
    requestAnimationFrame(step);
    const dt=Math.min(100,x-last),ease=ms=>calm.matches?1:1-Math.exp(-dt/ms);last=x;
-   const z=map.getZoom(),mpp=40075016*Math.cos(map.getCenter().lat*Math.PI/180)/(512*2**z);
-   const px=z<14?3+(Math.max(9,z)-9)/5*4:7+(Math.min(18,z)-14)/4*9; // same spacing as the lines
+   const {z,mpp,px}=scale_();
    for(const id of ids){
     const c=cars[id],moved=c.on!==c.L;let base,dir;
     if(c.L){
@@ -3094,7 +3106,7 @@ async function keepAwake(want){
      // On my road they sit on my line, always at their real distance. Only the step to the side depends on how close they are.
      const my=beside(c,c.along),far=my?Math.abs(my.gap):Infinity,lane=c.L===c.path?laneAt(id,Math.max(0,c.along)):0;
      c.near=far<120;
-     if(far<NEAR&&!c.slot)c.slot=freeSlot(my.back?-1:lane<0?-1:1);else if(far>NEAR*1.15)c.slot=0;
+     if(my?.own)c.slot=0;else if(far<NEAR&&!c.slot)c.slot=freeSlot(my.back?-1:lane<0?-1:1);else if(far>NEAR*1.15)c.slot=0;
      if(my){base=linePoint(my.T,my.at);dir=dirAt(my.T,Math.max(0,my.at))}
      else{base=linePoint(c.L,c.along);dir=dirAt(c.L,c.along)}
      // Their line has a place beside mine, and they sit on it. Without one they make room as far as the road allows.
@@ -3111,8 +3123,8 @@ async function keepAwake(want){
      }
      c.aside+=(to_-c.aside)*ease(200);c.scale+=(size-c.scale)*ease(220);
      c.start=c.L===c.path?c.aside*(my?.back?-1:1)/px:null; // the line starts where they are
-     base=shift(base,dir+90,c.aside*mpp);if(my?.back)dir+=180;c.mine=!!my;
-    }else{base=c.ll;dir=c.dir;c.slot=0;c.aside=0;c.start=null;c.mine=false;c.scale+=(1-c.scale)*ease(220)}
+     base=shift(base,dir+90,c.aside*mpp);if(my?.back)dir+=180;c.mine=my?my.own?1:2:0;
+    }else{base=c.ll;dir=c.dir;c.slot=0;c.aside=0;c.start=null;c.mine=0;c.scale+=(1-c.scale)*ease(220)}
     if(moved||c.was!==c.mine){c.gx=c.pos.lng-base.lng;c.gy=c.pos.lat-base.lat;c.on=c.L;c.was=c.mine}
     c.gx*=1-ease(400);c.gy*=1-ease(400);
     c.pos=new maplibregl.LngLat(base.lng+c.gx,base.lat+c.gy);marks[id].setLngLat(c.pos);
@@ -3165,7 +3177,7 @@ async function keepAwake(want){
   planLanes(list);
   for(const [id,L,m] of list)out.push(...pieces(id,L,m,tint(id),cars[id]?.L===L?cars[id].start??null:null));
   for(const id in ways)if(!on||!data.people[id])delete ways[id];
-  const key=planned+out.map(f=>[f.properties.color,f.properties.side,f.geometry.coordinates.length,...f.geometry.coordinates[0].map(v=>v.toFixed(5))]).join('|');
+  const key=planned+out.map(f=>[f.properties.color,f.properties.side,f.geometry.coordinates.length,...f.geometry.coordinates[0].map(v=>v.toFixed(6))]).join('|');
   if(key!==drawn){drawn=key;put('mates',many(out))}
  }
 
