@@ -25,6 +25,7 @@ adb shell settings put secure location_mode 3
 adb shell am start -W -n $P/.MainActivity
 sleep 35
 adb exec-out screencap -p > ../out/phone.png
+adb logcat -d | grep "CarOpenTest: voice" > ../out/voice.txt
 adb logcat -d -b crash > ../out/crash.txt
 adb logcat -d | grep -E "CarMapTest|CarOpenTest|AndroidRuntime|chromium|cr_|Capacitor|FATAL|DEBUG|Fatal signal|lowmemorykiller|lmkd|Killing|has died|gralloc|EGL" | grep -v InputMethod | tail -1200 > ../out/log.txt
 [ $ok = yes ]
