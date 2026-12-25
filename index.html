@@ -2950,7 +2950,7 @@ async function keepAwake(want){
  /* Who has the middle of the road where. Along each friend's route: my route comes first, then the friends in order.
     The first one on a stretch gets the middle. The next ones go beside it, on the side where they will leave it, so the lines don't cross at the split. Worked out again only when a route changes. */
  let plans={},planned='',mark=0;const stamps=new WeakMap(),stampOf=o=>{if(!stamps.has(o))stamps.set(o,++mark);return stamps.get(o)};
- let STEP=4;const GLIDE=10,TURN_OVER=600;
+ let STEP=4;const GLIDE=28,TURN_OVER=600;
  function planLanes(list){ // list: [id, {p,at,len}]
   const mine=view!=='browse'&&steps.length?lineNow():null;
   const railShown=mode()==='transit',key=railShown+'|'+(mine?stampOf(mine):0)+'|'+list.map(([id,L])=>id+stampOf(L)).join();
@@ -3018,7 +3018,7 @@ async function keepAwake(want){
     if(l&&g.from-l.to<=STEP)l.to=g.from;else if(g.from>0)runs.push({from:l?l.to:0,to:g.from,side:0});
     runs.push({from:g.from,to,side:g.side});
    }
-   const l_=runs.at(-1);if(!l_||l_.to<L.len)runs.push({from:l_?l_.to:0,to:L.len+1,side:0});
+   const l_=runs.at(-1);if(!l_||l_.to<L.len-14)runs.push({from:l_?l_.to:0,to:L.len+1,side:0});
    runs=runs.filter(r=>r.to>r.from).reduce((a,r)=>{const l=a.at(-1);l&&l.side===r.side?l.to=r.to:a.push(r);return a},[]);
    if(runs.length){runs[0].from=0;runs.at(-1).to=L.len+1}
    // My own start is known exactly, so meet there and not at the nearest step.
@@ -3050,27 +3050,68 @@ async function keepAwake(want){
  const LEAD=14;
  // Zoom, metres per pixel, and the spacing of the lines in pixels
  const scale_=()=>{const z=map.getZoom();return{z,mpp:40075016*Math.cos(map.getCenter().lat*Math.PI/180)/(512*2**z),px:z<14?3+(Math.max(9,z)-9)/5*4:7+(Math.min(18,z)-14)/4*9}};
- function pieces(id,L,from,color,start=null){
-  const runs=plans[id]?.runs||[{from:0,to:L.len+1,side:0}],cuts=[from];
-  [...runs,...plans[id]?.was||[]].forEach(r=>{if(r.cut)for(let k=0;k<=24;k++)cuts.push(r.cut[0]+(r.cut[1]-r.cut[0])*k/24)});
-  const own_=laneAt(id,from),lead=start!==null&&Math.abs(start-own_)>.06;
-  const past=lead?Math.min(L.len,from+LEAD):from;if(lead)cuts.push(past);
-  cuts.push(L.len);
-  const at=cuts.filter(m=>m>=from&&m<=L.len).sort((a,b)=>a-b),out=[],xy=m=>{const q=pointAt(L,m);return[q.lng,q.lat]};
-  let v=0;
-  if(lead){
-   const {px,mpp}=scale_(),c=[],end=laneAt(id,past);
-   for(let k=0;k<=28;k++){const u=k/28,m=from+(past-from)*u,q=shift(pointAt(L,m),dirAt(L,m)+90,(laneAt(id,m)+(start-own_)*(1-u*u*(3-2*u)))*px*mpp);c.push([q.lng,q.lat])}
-   out.push(geo(c,{color,side:0,main:Math.max(0,1-Math.abs(end))}));
+ /* A line beside another, as real points: the road is rounded first, wide enough for the distance to it, and then moved over. */
+ function curve(L,a,b,side,unit){
+  const o=pointAt(L,a),kx=111320*Math.cos(o.lat*Math.PI/180),flat=m=>{const q=pointAt(L,m);return[(q.lng-o.lng)*kx,(q.lat-o.lat)*111320]};
+  const n=Math.max(12,Math.min(220,Math.ceil((b-a)/Math.max(.6,unit/7)))),ms=Array.from({length:n+1},(_,i)=>a+(b-a)*i/n);
+  let most=0;for(const m of ms)most=Math.max(most,Math.abs(side(m)));
+  const reach=Math.max(2.5,most*unit*1.8);
+  const mid=ms.map(m=>{
+   const h=Math.min(reach,m-a,b-m);if(h<.05)return flat(m);
+   let x=0,y=0,sum=0;for(let k=-8;k<=8;k++){const w=9-Math.abs(k)*.55,q=flat(m+h*k/8);x+=q[0]*w;y+=q[1]*w;sum+=w}
+   return[x/sum,y/sum];
+  });
+  const pts=[];
+  mid.forEach((q,i)=>{
+   const p=mid[Math.max(0,i-1)],r=mid[Math.min(n,i+1)],dx=r[0]-p[0],dy=r[1]-p[1],l=Math.hypot(dx,dy)||1,w=side(ms[i])*unit,x=[q[0]+dy/l*w,q[1]-dx/l*w];
+   pts.push({m:ms[i],x,q:[o.lng+x[0]/kx,o.lat+x[1]/111320]});
+  });
+  // Where a sharp turn makes the line cross itself, go straight on from the crossing.
+  for(let i=0;i<pts.length-3;i++){
+   const [ax,ay]=pts[i].x,[bx,by]=pts[i+1].x;
+   for(let j=pts.length-2;j>i+1;j--){
+    const [cx,cy]=pts[j].x,[dx,dy]=pts[j+1].x,den=(bx-ax)*(dy-cy)-(by-ay)*(dx-cx);if(!den)continue;
+    const u=((cx-ax)*(dy-cy)-(cy-ay)*(dx-cx))/den,v=((cx-ax)*(by-ay)-(cy-ay)*(bx-ax))/den;
+    if(u<0||u>1||v<0||v>1)continue;
+    const x=[ax+(bx-ax)*u,ay+(by-ay)*u];pts.splice(i+1,j-i,{m:(pts[i].m+pts[j+1].m)/2,x,q:[o.lng+x[0]/kx,o.lat+x[1]/111320]});break;
+   }
   }
-  for(let i=1;i<at.length;i++){
-   const a=at[i-1],b=at[i];if(b-a<.2||lead&&b<=past+.01)continue;
+  return pts;
+ }
+ function pieces(id,L,from,color,start=null){
+  const plan=plans[id],runs=plan?.runs||[{from:0,to:L.len+1,side:0}],{px,mpp}=scale_(),unit=px*mpp,out=[],xy=m=>{const q=pointAt(L,m);return[q.lng,q.lat]};
+  const own_=laneAt(id,from),lead=start!==null&&Math.abs(start-own_)>.06,past=from+LEAD;
+  // Where the line sits, with the bend that leads to the friend
+  const at=m=>{const u=lead?Math.max(0,Math.min(1,(m-from)/LEAD)):1;return laneAt(id,m)+(u<1?(start-own_)*(1-u*u*(3-2*u)):0)};
+  // Everywhere it moves over, with room before and after to round the corner. What touches becomes one.
+  const zones=lead?[[from,past]]:[];
+  for(const set of [runs,plan?.was||[]])for(let k=1;k<set.length;k++)if(set[k].cut){
+   const most=Math.max(Math.abs(set[k-1].side),Math.abs(set[k].side))||1,pad=Math.min(70,STEP*2+Math.max(6,unit*most*4)),[a,b]=set[k].cut;
+   zones.push([Math.max(a-pad,set[k-1].from+(k>1?(set[k-1].to-set[k-1].from)/2:0)),Math.min(b+pad,k<set.length-1?(set[k].from+set[k].to)/2:L.len)]);
+  }
+  const joined=zones.map(([a,b])=>[Math.max(from,a),Math.min(L.len,b)]).filter(([a,b])=>b-a>.5).sort((a,b)=>a[0]-b[0]).reduce((l,z)=>{const p=l.at(-1);p&&z[0]<=p[1]+4?p[1]=Math.max(p[1],z[1]):l.push(z);return l},[]);
+  let v=0;
+  const plain=(a,b)=>{
+   if(b-a<.2)return;
    const c=[xy(a)];while(v<L.at.length&&L.at[v]<=a)v++;
    while(v<L.at.length&&L.at[v]<b){c.push([L.p[v].lng,L.p[v].lat]);v++}
    c.push(xy(b));
-   const side=+laneAt(id,(a+b)/2).toFixed(2);
-   out.push(geo(c,{color,side,main:Math.max(0,1-Math.abs(side))}));
+   const side=+laneAt(id,(a+b)/2).toFixed(2);out.push(geo(c,{color,side,main:Math.max(0,1-Math.abs(side))}));
+  };
+  let done=from;
+  for(const [a,b] of joined){
+   plain(done,a);done=b;
+   const c=curve(L,a,b,at,unit);
+   // One curve, cut only where its thickness changes, so there is nothing to see at the cuts.
+   let piece=[c[0].q],width=null;
+   for(let k=1;k<c.length;k++){
+    const w=Math.round(Math.max(0,1-Math.abs(laneAt(id,(c[k].m+c[k-1].m)/2)))*24)/24;
+    if(width!==null&&w!==width){out.push(geo(piece,{color,side:0,main:width}));piece=[c[k-1].q]}
+    width=w;piece.push(c[k].q);
+   }
+   if(piece.length>1)out.push(geo(piece,{color,side:0,main:width??1}));
   }
+  plain(done,L.len);
   return out;
  }
  const cars={};
@@ -3221,7 +3262,7 @@ async function keepAwake(want){
   planLanes(list);
   for(const [id,L,m] of list)out.push(...pieces(id,L,m,tint(id),cars[id]?.L===L?cars[id].start??null:null));
   for(const id in ways)if(!on||!data.people[id])delete ways[id];
-  const key=planned+out.map(f=>[f.properties.color,f.properties.side,f.geometry.coordinates.length,...f.geometry.coordinates[0].map(v=>v.toFixed(6))]).join('|');
+  const key=planned+scale_().z.toFixed(2)+out.map(f=>[f.properties.color,f.properties.side,f.geometry.coordinates.length,...f.geometry.coordinates[0].map(v=>v.toFixed(6))]).join('|');
   if(key!==drawn){drawn=key;put('mates',many(out))}
  }
 
@@ -3251,6 +3292,7 @@ async function keepAwake(want){
  }
  // Slide a friend's marker to its new place instead of jumping.
  const slides={};
+ let zoomedAt=0;map.on('zoom',()=>{if(!gid||!data||!Object.keys(ways).length||performance.now()-zoomedAt<90)return;zoomedAt=performance.now();mates(true)});map.on('zoomend',()=>{if(gid&&data)mates(true)});
  function glide(id,to){
   const m=marks[id],a=m.getLngLat(),run=slides[id]=Symbol();
   if(calm.matches||Math.hypot(a.lng-to[0],a.lat-to[1])>.02||document.hidden){m.setLngLat(to);return}
