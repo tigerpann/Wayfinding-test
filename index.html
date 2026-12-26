@@ -3029,7 +3029,7 @@ async function keepAwake(want){
   const pos=m=>{m=Math.max(0,Math.min(L.len,m));let lo=0,hi=N-1;while(hi-lo>1){const x=lo+hi>>1;L.at[x]<=m?lo=x:hi=x}const u=(m-L.at[lo])/((L.at[hi]-L.at[lo])||1);return[(L.mx[lo]+(L.mx[hi]-L.mx[lo])*u-o[0])/k,(L.my[lo]+(L.my[hi]-L.my[lo])*u-o[1])/k]};
   const own=laneAt(id,from),lead=start!==null&&Math.abs(start-own)>.02;
   const side=m=>{const u=lead?Math.max(0,Math.min(1,(m-from)/LEAD)):1;return laneAt(id,m)+(u<1?(start-own)*(1-u*u*(3-2*u)):0)};
-  const zones=lead?[[from,from+LEAD]]:[];for(const set of [plans[id]?.runs||[],plans[id]?.was||[]])for(const r of set)if(r.cut)zones.push(cutOf(r));
+  const turns=new Set(),zones=lead?[[from,from+LEAD]]:[];for(const set of [plans[id]?.runs||[],plans[id]?.was||[]])for(const r of set)if(r.cut){const z=cutOf(r);z[0]===z[1]?turns.add(z[0]):zones.push(z)}
   // The visible stretches
   const spans=[];
   for(let i=1;i<N;i++){
@@ -3061,6 +3061,21 @@ async function keepAwake(want){
     let dx=(q[0]-p[0])/l1+(n[0]-q[0])/l2,dy=(q[1]-p[1])/l1+(n[1]-q[1])/l2;const l=Math.hypot(dx,dy)||1,s_=side(ms[i]);
     return{m:ms[i],side:s_,x:q[0]-dy/l*s_*px,y:q[1]+dx/l*s_*px}; // to the right: y runs down here
    });
+   // Where the line changes its place in a corner: the middle of the one road meets the line beside the other, and there it turns.
+   for(const v of turns){
+    if(v<a+.5||v>b-.5)continue;
+    const V=pos(v),A=pos(v-1),B=pos(v+1),l1=Math.hypot(V[0]-A[0],V[1]-A[1]),l2=Math.hypot(B[0]-V[0],B[1]-V[1]);if(!l1||!l2)continue;
+    const d=[(V[0]-A[0])/l1,(V[1]-A[1])/l1],e=[(B[0]-V[0])/l2,(B[1]-V[1])/l2],s0=side(v),s1=side(v+.001),den=d[0]*e[1]-d[1]*e[0];if(Math.abs(den)<.2)continue;
+    const P=[V[0]-d[1]*s0*px,V[1]+d[0]*s0*px],Q=[V[0]-e[1]*s1*px,V[1]+e[0]*s1*px],t=((Q[0]-P[0])*e[1]-(Q[1]-P[1])*e[0])/den,I=[P[0]+d[0]*t,P[1]+d[1]*t];
+    const reach_=Math.max(Math.abs(s0),Math.abs(s1))*px*6*mpp+reach,before=pts.filter(p=>p.m<=v-reach),after=pts.filter(p=>p.m>=v+reach);
+    while(before.length&&before.at(-1).m>v-reach_&&(before.at(-1).x-I[0])*d[0]+(before.at(-1).y-I[1])*d[1]>-.5)before.pop();
+    while(after.length&&after[0].m<v+reach_&&(after[0].x-I[0])*e[0]+(after[0].y-I[1])*e[1]<.5)after.shift();
+    // Its thickness changes around the corner as well, over a short way
+    const T=16,add=[{m:v,side:(s0+s1)/2,x:I[0],y:I[1]}],p=before.at(-1),n=after[0];
+    if(p&&Math.hypot(p.x-I[0],p.y-I[1])>T)add.unshift({m:v-T*mpp,side:s0,x:I[0]-d[0]*T,y:I[1]-d[1]*T});
+    if(n&&Math.hypot(n.x-I[0],n.y-I[1])>T)add.push({m:v+T*mpp,side:s1,x:I[0]+e[0]*T,y:I[1]+e[1]*T});
+    pts=[...before,...add,...after];
+   }
    // On the inside of a corner the line crosses itself: go straight on from the crossing, which is exactly the corner of the moved line.
    for(let i=0;i<pts.length-3;i++){
     const A=pts[i],B=pts[i+1],most=(Math.max(Math.abs(A.side),Math.abs(B.side))*px*7+4)*mpp;if(most<=4*mpp+.01)continue;
@@ -3176,7 +3191,7 @@ async function keepAwake(want){
     g.side=[1,2,3,4,-1,-2,-3,-4].map(n=>n*way).find(n=>!taken.has(n))??way;
     const l=runs.at(-1),to=g.to+STEP;
     if(l&&g.from-l.to<=STEP)l.to=g.from;else if(g.from>0)runs.push({from:l?l.to:0,to:g.from,side:0});
-    runs.push({from:g.from,to,side:g.side});
+    runs.push({from:g.from,to,side:g.side,ref:g.ref});
    }
    const l_=runs.at(-1);if(!l_||l_.to<L.len-14)runs.push({from:l_?l_.to:0,to:L.len+1,side:0});
    runs=runs.filter(r=>r.to>r.from).reduce((a,r)=>{const l=a.at(-1);l&&l.side===r.side?l.to=r.to:a.push(r);return a},[]);
@@ -3187,8 +3202,28 @@ async function keepAwake(want){
    for(let i=1;i<runs.length;i++){
     const a=runs[i-1],b=runs[i],into=Math.abs(b.side)>=Math.abs(a.side),r=into?a:b,len=Math.min(GLIDE,(r.to-r.from)*.45);
     b.cut=into?[a.to-len,a.to]:[a.to,a.to+len];b.into=into;b.shift=Math.abs(b.side-a.side);b.room=(into?a.to-a.from:b.to-b.from)*.9;b.edge=a.to;
+    // Is there a real corner here? Then the line changes its place in that corner and nowhere else.
+    const w=STEP*2+8;let most=.55,turn=0;b.bend=null;b.curved=false;
+    for(let v=1;v<L.p.length-1;v++){
+     if(L.at[v]<b.edge-w)continue;if(L.at[v]>b.edge+w)break;
+     const c=Math.cos(L.p[v].lat*Math.PI/180),x1=(L.p[v].lng-L.p[v-1].lng)*c,y1=L.p[v].lat-L.p[v-1].lat,x2=(L.p[v+1].lng-L.p[v].lng)*c,y2=L.p[v+1].lat-L.p[v].lat,t=Math.atan2(x1*y2-y1*x2,x1*x2+y1*y2);
+     turn+=t;if(Math.abs(t)>most&&L.at[v]>a.from+1&&L.at[v]<b.to-1){most=Math.abs(t);b.bend=L.at[v]}
+    }
+    b.curved=b.bend===null&&Math.abs(turn)>.55;
+    // A gentle fork: how far the two roads are apart, step by step. The line leaves its place beside the other as its own road comes out.
+    b.apart=null;const by=into?b:a;
+    if(b.bend===null&&!b.curved&&by.ref&&!(into?a:b).side){
+     const go=into?-1:1,list_=[];
+     for(let m=b.edge-go*56;go*(m-b.edge)<=120;m+=go*4){
+      if(m<0||m>L.len)continue;
+      const q=pointAt(L,m),n=nearOn(by.ref,q),e=(dirAt(by.ref,n.along)+90)*Math.PI/180,o_=pointAt(by.ref,n.along),x=(q.lng-o_.lng)*Math.cos(q.lat*Math.PI/180)*111320,y=(q.lat-o_.lat)*111320;
+      list_.push([m,(x*Math.sin(e)+y*Math.cos(e))*Math.sign(by.side)]);
+     }
+     let k=list_.length-1;while(k>0&&list_[k-1][1]<list_[k][1]+.05&&list_[k][1]>.6)k--; // from where they are still together
+     if(list_.length-k>3&&list_.at(-1)[1]>8)b.apart=list_.slice(k);
+    }
    }
-   const was=before[id];plans[id]={L,runs,was:was&&was.L===L&&JSON.stringify(was.runs)!==JSON.stringify(runs)?was.runs:null,t:performance.now()};
+   const was=before[id];plans[id]={L,runs,was:was&&was.L===L&&sig(was.runs)!==sig(runs)?was.runs:null,t:performance.now()};
    for(const q of pts)add(q.x,q.y,q.ux,q.uy,runs.find(r=>q.m<r.to)?.side??0,L,q.m);
   }
  }
@@ -3198,17 +3233,26 @@ async function keepAwake(want){
   const u=turningOver(id),now_=laneIn(plans[id]?.runs,m);
   return u<1?laneIn(plans[id].was,m)*(1-u)+now_*u:now_;
  }
+ const sig=runs=>runs.map(r=>[r.from,r.to,r.side].join()).join(';');
  function cutOf(r){
   if(!ribbon.ok||r.edge===undefined)return r.cut;
-  const {px,mpp}=scale_(),unit=r.shift*px*mpp,k=Math.min(1,r.room/(unit*4.4+.01)),off=unit*1.3*k,len=Math.min(r.room-off,Math.max(r.cut[1]-r.cut[0],unit*3.1*k));
+  if(r.bend!==null)return[r.bend,r.bend];
+  // Without a corner the roads part gently: move over in as little road as still looks smooth.
+  const {px,mpp}=scale_(),unit=r.shift*px*mpp;
+  if(r.apart){
+   const l=r.apart;let i=1;while(i<l.length-1&&l[i][1]<unit)i++;
+   const [m0,d0]=l[i-1],[m1,d1]=l[i],far=d1>d0?m0+(m1-m0)*Math.min(3,(unit-d0)/(d1-d0)):m1,lim=r.edge+(r.into?-r.room:r.room),end=r.into?Math.max(far,lim):Math.min(far,lim);
+   return r.into?[Math.min(end,l[0][0]-1),l[0][0],true]:[l[0][0],Math.max(end,l[0][0]+1),true];
+  }
+  const k=Math.min(1,r.room/(unit*4.4+.01)),off=r.curved?unit*1.3*k:0,len=Math.min(r.room-off,Math.max(Math.min(6,r.room),unit*3.1*k));
   return r.into?[r.edge-off-len,r.edge-off]:[r.edge+off,r.edge+off+len];
  }
  function laneIn(runs,m){
   if(!runs?.length)return 0;
   let side=runs[0].side;
   for(let i=1;i<runs.length;i++){
-   const [a,b]=cutOf(runs[i]);if(m<=a)break;
-   const u=Math.min(1,(m-a)/(b-a||1));side+=(runs[i].side-side)*u*u*(3-2*u);
+   const [a,b,even]=cutOf(runs[i]);if(m<=a)break;
+   const u=b>a?Math.min(1,(m-a)/(b-a)):1;side+=(runs[i].side-side)*(even?u:u*u*(3-2*u));
   }
   return side;
  }
