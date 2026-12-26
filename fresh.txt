@@ -1,0 +1,32 @@
+
+io.github.tigerpann.wayfinder.car.CarOpenTest:.
+
+Time: 8.827
+
+OK (1 test)
+
+
+
+io.github.tigerpann.wayfinder.car.CarOpenTest:.
+
+Time: 7.753
+
+OK (1 test)
+
+
+
+io.github.tigerpann.wayfinder.car.CarOpenTest:.
+
+Time: 7.689
+
+OK (1 test)
+
+
+
+io.github.tigerpann.wayfinder.car.CarOpenTest:.
+
+Time: 8.318
+
+OK (1 test)
+
+

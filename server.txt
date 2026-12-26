@@ -1,0 +1,19 @@
+127.0.0.1 - - [26/Dec/2026 18:34:02] "GET /?car=1 HTTP/1.1" 200 -
+127.0.0.1 - - [26/Dec/2026 18:34:04] code 404, message File not found
+127.0.0.1 - - [26/Dec/2026 18:34:04] "GET /timetable.json HTTP/1.1" 404 -
+127.0.0.1 - - [26/Dec/2026 18:35:23] "GET /?car=1 HTTP/1.1" 304 -
+127.0.0.1 - - [26/Dec/2026 18:35:23] code 404, message File not found
+127.0.0.1 - - [26/Dec/2026 18:35:23] "GET /timetable.json HTTP/1.1" 404 -
+127.0.0.1 - - [26/Dec/2026 18:35:33] code 404, message File not found
+127.0.0.1 - - [26/Dec/2026 18:35:33] "GET /timetable.json HTTP/1.1" 404 -
+127.0.0.1 - - [26/Dec/2026 18:35:42] code 404, message File not found
+127.0.0.1 - - [26/Dec/2026 18:35:42] "GET /timetable.json HTTP/1.1" 404 -
+127.0.0.1 - - [26/Dec/2026 18:36:05] "GET /?car=1 HTTP/1.1" 304 -
+127.0.0.1 - - [26/Dec/2026 18:36:05] code 404, message File not found
+127.0.0.1 - - [26/Dec/2026 18:36:05] "GET /timetable.json HTTP/1.1" 404 -
+127.0.0.1 - - [26/Dec/2026 18:36:14] code 404, message File not found
+127.0.0.1 - - [26/Dec/2026 18:36:14] "GET /timetable.json HTTP/1.1" 404 -
+127.0.0.1 - - [26/Dec/2026 18:36:23] code 404, message File not found
+127.0.0.1 - - [26/Dec/2026 18:36:23] "GET /timetable.json HTTP/1.1" 404 -
+127.0.0.1 - - [26/Dec/2026 18:36:31] code 404, message File not found
+127.0.0.1 - - [26/Dec/2026 18:36:31] "GET /timetable.json HTTP/1.1" 404 -
