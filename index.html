@@ -475,6 +475,30 @@ button{-webkit-user-select:none;user-select:none}
 #acct h3,#group h3{margin:16px 0 8px;font-size:1rem;font-weight:600}
 .rows{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:10px}.rows li{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.rows .face{flex:none;width:42px;height:42px}.rows .who{flex:1 1 110px;min-width:0}.rows .who b,.rows .who small{display:block;overflow:hidden;text-overflow:ellipsis}.rows .who b{font-weight:600}.rows .who small{color:var(--muted)}html[dir=ltr] .rows .who b{text-align:left}html[dir=rtl] .rows .who b{text-align:right}.rows .do{display:flex;gap:6px;flex-wrap:wrap}
 :is(#group,#acct) .rows button,#group li>button.mini{min-height:42px;padding:0 13px;border-radius:13px;font-size:.9375rem;font-weight:550}:is(#group,#acct) .rows .yes{background:var(--accent);color:var(--on)}#group li>button.mini{margin-inline-start:auto;flex:none;color:var(--text)}#group li>small:last-child{margin-inline-start:auto;color:var(--muted)}
+/* Friends. Green means yes and red means no, here and in the pop-up on the map. */
+:root{--yes:#16834a;--no:#d3313b}
+#acct .pals_{gap:8px}#acct .pals_ li{display:block;padding:0;border-radius:18px;background:var(--field);overflow:hidden}
+#acct .pals_ .line{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 12px;border-radius:18px;background:none;text-align:start;font-size:1rem;font-weight:400}
+#acct .pals_ .face{width:44px;height:44px;background-color:var(--panel)}#acct .pals_ .who small{white-space:normal}
+#acct .count{display:inline-grid;place-items:center;min-width:24px;height:24px;margin-inline-start:8px;padding:0 7px;border-radius:12px;background:var(--no);color:#fff;font-size:.875rem;vertical-align:1px}#acct .count.calm_{background:var(--field);color:var(--muted)}
+#acct .pals_ .yn{flex:none;display:grid;place-items:center;width:46px;height:46px;min-height:0;padding:0;border-radius:50%;transition:transform .22s var(--spring),background-color .2s,color .2s}#acct .yn svg{width:23px;height:23px;stroke-width:2.6}
+#acct .yn.y{background:var(--yes);color:#fff}#acct .yn.n{background:color-mix(in srgb,var(--no) 14%,var(--panel));color:color-mix(in srgb,var(--no) 72%,var(--text))}
+#acct .yn:active:not(:disabled){transform:scale(.86)}#acct .yn.n:is(:active,.hit){background:var(--no);color:#fff}@media (hover:hover){#acct .yn.y:hover{transform:scale(1.08)}#acct .yn.n:hover{background:var(--no);color:#fff}}
+/* Accepted: the row fills with green from the button, then it joins the list */
+#acct .pals_ .line::before{content:"";position:absolute;z-index:0;inset-inline-end:70px;top:50%;width:46px;height:46px;margin-top:-23px;border-radius:50%;background:var(--yes);transform:scale(0);opacity:0}#acct .pals_ .line>*{position:relative;z-index:1}
+#acct .leaving.ok .line::before{transform:scale(18);opacity:1;transition:transform .5s var(--glide)}#acct .leaving.ok .who *{color:#fff;transition:color .2s .06s}#acct .leaving.ok .yn.n{opacity:0;transform:scale(.4)}#acct .leaving.ok .yn.y{background:#fff;color:var(--yes);animation:yes_ .5s var(--spring)}@keyframes yes_{40%{transform:scale(1.28)}}
+#acct .pals_ li{transition:opacity .22s,transform .22s var(--glide),background-color .2s}#acct .leaving.gone{opacity:0;transform:translateX(calc(40px*var(--dir,1)))}
+/* A friend opens to show what you can do */
+#acct .pals_ .chev{flex:none;width:20px;height:20px;color:var(--muted);transition:transform .28s var(--spring)}#acct .pals_ .open .chev{transform:rotate(180deg)}
+#acct .fold{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .28s var(--glide),visibility .28s}#acct .open>.fold{grid-template-rows:1fr;visibility:visible}#acct .fold>div{overflow:hidden;min-height:0}
+#acct .fold .do{display:flex;flex-wrap:wrap;gap:8px;padding:2px 12px 12px}#acct .fold .do button{display:flex;align-items:center;justify-content:center;gap:8px;flex:1 1 auto;min-height:46px;background:var(--panel)}#acct .fold .do .yes{background:var(--accent);color:var(--on)}#acct .fold .do svg{width:19px;height:19px}#acct .fold .do .red{color:color-mix(in srgb,var(--no) 72%,var(--text))}#acct .fold .do .red.sure{background:var(--no);color:#fff}#acct .fold p{flex:1 1 100%;margin:4px 2px 2px;color:var(--text);font-weight:550}
+#acct .wait .face{opacity:.6}
+#acct .nobody{display:grid;justify-items:center;margin:22px 0 20px;text-align:center}#acct .nobody svg{width:34px;height:34px}#acct .nobody>span{display:grid;place-items:center;width:84px;height:84px;margin-bottom:14px;border-radius:50%;background:var(--field);color:var(--accent);animation:pop .5s var(--spring)}#acct .nobody b{font-size:1.125rem}#acct .nobody p{margin:4px 0 0;max-width:290px}
+#acct .go.withico{display:flex;align-items:center;justify-content:center;gap:9px}#acct .go.withico svg{width:21px;height:21px}
+#call .ask{display:flex;align-items:center;gap:12px;margin-bottom:10px}#call .ask p{margin:0}#call .ask .face[hidden]{display:none}#call .ask .face{background-color:var(--field)}
+#call button{display:flex;align-items:center;justify-content:center;gap:8px}#call #callYes{background:var(--yes);color:#fff}#call svg{width:19px;height:19px;stroke-width:2.6}
+@media (prefers-reduced-motion:reduce){#acct .pals_ *,#acct .pals_ li,#acct .pals_ .line::before,#acct .nobody>span{transition:none!important;animation:none!important}}
+#acct .after{margin:14px 2px 0;font-size:.9375rem}
 #acct .kinds{margin:0 0 14px}
 #acct .found{display:grid;gap:4px;margin:0 0 12px;max-height:210px;overflow:auto}#acct .found button{display:block;width:100%;padding:9px 14px;border-radius:12px;text-align:start;min-height:46px;overflow:hidden;text-overflow:ellipsis}#acct .found button small{display:block;color:var(--muted);font-weight:400}#acct .found button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--accent)}
 #acct .rows .spot{display:flex;align-items:center;gap:12px;flex:1 1 100%;min-height:54px;text-align:start;font-weight:400;font-size:1rem}#acct .rows .spot svg{flex:none;width:22px;height:22px;color:var(--accent)}
@@ -503,7 +527,7 @@ button{-webkit-user-select:none;user-select:none}
  </section>
  <div id="crew">
   <div id="faces" role="group" data-l="grp" hidden></div>
-  <div class="card" id="call" role="status" hidden><p id="callText"></p><div><button type="button" id="callYes"></button><button type="button" id="callNo"></button></div></div>
+  <div class="card" id="call" role="status" hidden><section class="ask"><div class="face" id="callFace"></div><p id="callText"></p></section><div><button type="button" id="callYes"></button><button type="button" id="callNo"></button></div></div>
   <div class="card" id="again" role="status" hidden><p id="againText"></p><div><button type="button" id="againYes"></button><button type="button" id="againNo"></button></div></div>
   <div id="toprow"><button type="button" class="card" id="account" aria-haspopup="dialog"></button></div>
   <div class="card" id="tip" role="status" hidden><span><b id="tipName" dir="auto"></b><small id="tipText"></small></span><button type="button" id="tipGo" data-t="grpPlanTo"></button><button type="button" id="tipToo" data-t="grpToo" hidden></button></div>
@@ -578,7 +602,7 @@ function lookAhead(){
 
 /* ---------- Words ---------- */
 const TEXT={
- en:{plan:'Plan a trip',from:'Starting point',to:'Destination',mine:'Use my location',swap:'Swap start and destination',hints:'Suggestions',go:'Get directions',clear:'Clear',edit:'Edit trip',turn:'Next turn',north:'Point map north',look:'Theme and language',lang:'Language',theme:'Theme',zin:'Zoom in',zout:'Zoom out',center:'Center on me',trip:'Trip',grab:'Expand or collapse details',steps:'Directions',by:'Travel by',car:'Drive',foot:'Walk',bike:'Cycle',transit:'Public transport',future:'Include future lines (not open yet)',grp:'Go together',grpNew:'New group',grpIntro:'Everyone who joins sees each other live on the map, and each other’s route during a trip. The group closes by itself.',grpTo:x=>`To ${x}`,fr:'Friends',frNone:'No friends yet. Tap Add friend on someone in your group, or send them your friend link.',frReqs:'Friend requests',frSent:'Request sent',frAdd:'Add friend',frYes:'Accept',frNo:'Decline',frLater:'Not now',frCancel:'Cancel request',frDel:'Remove',frDelYes:'Remove friend?',frLink:'Send my friend link',frMsg:'Add me as a friend on Wayfinder:',frCopied:'Link copied',frInvite:'Invite',frInvited:'Invited',frStart:'Start a group',frWith:n=>`${n} will get an invitation when the group is created.`,frPals:'Invite friends',frAsk:n=>`${n} wants to be your friend`,frCall:n=>`${n} invited you to a group`,frJoin:'Join',frLinkT:'Add a friend?',frLinkInfo:'This sends a friend request to the person who gave you this link. They have to accept it.',frLinkGo:'Send request',frOwn:'This is your own friend link. Send it to someone else.',frAlready:'You’re already friends.',frDone:'Request sent. They’ll be in your list once they accept.',frFail:'That didn’t work. Check your connection and try again.',frCant:'Couldn’t send the request. They may no longer have an account.',frRules:'Friends and saved places aren’t switched on in the database yet.',frSee:'Friends see your name and picture. They only see your location while you’re in a group together.',frBadge:n=>n===1?'1 new':n+' new',frLogin:'Log in first to add friends.',bgGroup:'Your group can see where you are',bgTrip:'Following your trip',bgTap:'Tap to open',phoneNo:'Logging in inside the app isn’t set up yet.',seatAsk:x=>`You’re in a group${x?' with '+x:''} on another device`,seatGo:'Continue here',seatMenu:'Continue your group here',seatInfo:'If you continue here, the group sees this device’s location instead.',seatAway:'The group sees the location of your other device, not this one.',seatTake:'Use this device',seatYou:'on your other device',seatLeft:'You left the group on another device.',seatMany:n=>`${n} people`,frHere:'In your group',
+ en:{plan:'Plan a trip',from:'Starting point',to:'Destination',mine:'Use my location',swap:'Swap start and destination',hints:'Suggestions',go:'Get directions',clear:'Clear',edit:'Edit trip',turn:'Next turn',north:'Point map north',look:'Theme and language',lang:'Language',theme:'Theme',zin:'Zoom in',zout:'Zoom out',center:'Center on me',trip:'Trip',grab:'Expand or collapse details',steps:'Directions',by:'Travel by',car:'Drive',foot:'Walk',bike:'Cycle',transit:'Public transport',future:'Include future lines (not open yet)',grp:'Go together',grpNew:'New group',grpIntro:'Everyone who joins sees each other live on the map, and each other’s route during a trip. The group closes by itself.',grpTo:x=>`To ${x}`,fr:'Friends',frNone:'No friends yet. Tap Add friend on someone in your group, or send them your friend link.',frReqs:'Friend requests',frSent:'Request sent',frAdd:'Add friend',frYes:'Accept',frNo:'Decline',frLater:'Not now',frCancel:'Cancel request',frDel:'Remove',frDelYes:'Remove friend?',frLink:'Send my friend link',frMsg:'Add me as a friend on Wayfinder:',frCopied:'Link copied',frInvite:'Invite',frInvited:'Invited',frStart:'Start a group',frWith:n=>`${n} will get an invitation when the group is created.`,frPals:'Invite friends',frAsk:n=>`${n} wants to be your friend`,frCall:n=>`${n} invited you to a group`,frJoin:'Join',frLinkT:'Add a friend?',frLinkInfo:'This sends a friend request to the person who gave you this link. They have to accept it.',frLinkGo:'Send request',frOwn:'This is your own friend link. Send it to someone else.',frAlready:'You’re already friends.',frDone:'Request sent. They’ll be in your list once they accept.',frFail:'That didn’t work. Check your connection and try again.',frCant:'Couldn’t send the request. They may no longer have an account.',frRules:'Friends and saved places aren’t switched on in the database yet.',frSee:'Friends see your name and picture. They only see your location while you’re in a group together.',frBadge:n=>n===1?'1 new':n+' new',frLogin:'Log in first to add friends.',bgGroup:'Your group can see where you are',bgTrip:'Following your trip',bgTap:'Tap to open',phoneNo:'Logging in inside the app isn’t set up yet.',seatAsk:x=>`You’re in a group${x?' with '+x:''} on another device`,seatGo:'Continue here',seatMenu:'Continue your group here',seatInfo:'If you continue here, the group sees this device’s location instead.',seatAway:'The group sees the location of your other device, not this one.',seatTake:'Use this device',seatYou:'on your other device',seatLeft:'You left the group on another device.',seatMany:n=>`${n} people`,frHere:'In your group',frWants:'New request',frNow:'Now friends',frWait:'Waiting for an answer',frSince:d=>`Friends since ${d}`,frMap:'Show on map',frSure:n=>`Remove ${n} from your friends?`,frKeep:'Keep',frEmpty:'No friends yet',frHow:'Send your friend link. When they open it and you accept, they show up here.',
 plc:'Saved places',pickBtn:'Pick on the map',pickInfo:'Move the map to put the pin on the right spot.',pickOk:'Use this spot',pickZoom:'Zoom in a little more',plcHome:'Home',plcWork:'Work',plcOther:'Other',plcIcon:'Icon',edit_:'Edit',plcColor:'Color',plcGo:'Directions',plcMap:'Show on the map',plcMapInfo:'Your places stay on the map as small icons. Only you see them.',plcAddHome:'Add home',plcAdd:'Add a place',plcNew:'New place',plcEdit:'Edit place',plcName:'Name',plcNameP:'For example: Gym',plcAddr:'Address or place',plcHere:'Use my current location',plcPick:'Search for the address, then pick it from the list.',plcNeed:'Pick a place from the list first.',plcNeedName:'Give the place a name.',plcNoLoc:'Couldn’t get your location.',plcDel:'Delete place',plcNone:'Save Home, Work and other places to get directions with one tap.',plcSee:'Only you can see this list. If you start a trip in a group with Show my route on, the group sees where you’re going.',plcKeep:'Save this place',plcFull:'You can save up to 30 places. Delete one first.',plcSpot:'Saved from the map',plcMine:'Where I was standing',acctEdit:'Edit profile',back:'Back',acct:'Account',acctIntro:'Log in to keep your name, picture, theme and language on every device. You can still use everything without an account.',acctGoogle:'Continue with Google',acctInstead:'Log in with an account',acctName:'Your name',acctPic:'Choose a picture',acctPicNew:'Change picture',acctPicNo:'Remove picture',acctPicG:'Use my Google picture',acctSee:'Only people in a group with you see your name and picture. Your email stays private.',acctMail:x=>`Logged in as ${x}`,acctSave:'Save',acctSaved:'Saved',acctOut:'Log out',acctDel:'Delete account',acctDelT:'Delete your account?',acctDelInfo:'This removes your name, picture and settings from the app’s database. It doesn’t change your Google account.',acctDelYes:'Delete for good',acctAgain:'To protect your account, Google needs to check that it’s you. Then it will be deleted.',acctAgainBtn:'Confirm with Google',acctFail:'Couldn’t log in. Check your connection and try again.',acctPop:'Your browser blocked the Google window. Allow pop-ups for this site and try again.',acctOff:'Logging in with Google isn’t switched on yet.',acctNoSave:'You’re logged in, but your account couldn’t be saved online. It’s kept on this device for now.',acctBadPic:'Couldn’t open that picture. Try a different one.',acctAs:n=>`You’ll appear as ${n}`,grpShow:'Show my route',grpShowInfo:'When you set off, the group sees where you’re going and when you’ll arrive.',grpToo:'Go there too',grpOff:'I’m on my way',grpStop:'Stop showing this trip',grpNoRoute:'route couldn’t be shared',grpJoinRoute:'When you set off on a trip, they’ll also see your route and destination. You can turn that off in the group.',grpName:'Your name',grpHours:'Close the group after',hrs:n=>n===1?'1 hour':n+' hours',grpCreate:'Create and share my location',grpJoinT:'Join the group?',grpJoinInfo:x=>`Everyone in it will see your name and live location until ${x}, or until you leave.`,grpJoin:'Join and share my location',grpNo:'Not now',grpClose:'Close',
   grpNeedName:'Type your name first.',grpGone:'This group has ended, or the link is wrong.',grpFail:'Couldn’t connect. Check your connection and try again.',grpFull:'This group is full.',grpEnded:'The group has ended. Your location is no longer shared.',grpWait:'Connecting…',
   grpAll:'Show everyone',grpFew:'Show fewer',grpPlanTo:'Plan a trip',grpSpot:n=>`${n}’s location`,grpLost:n=>`${n} stopped sharing. This leads to their last location.`,grpInvite:'Send the link',grpCopied:'Link copied',grpAlone:'Nobody else is here yet. Send them the link.',grpMsg:'Join my group and see where everyone is:',grpMsgTrip:x=>`I’m heading to ${x}. Join me:`,
@@ -603,7 +627,7 @@ plc:'Saved places',pickBtn:'Pick on the map',pickInfo:'Move the map to put the p
   noGeo:'No location available',noGeoInfo:'This browser can’t share your location. Type a starting point instead.',locating:'Finding your location…',locatingInfo:'Or type a starting point instead.',geoFail:'Location is unavailable',geoFailInfo:'Type a starting point instead.',typeDest:'Type a destination or tap the map.',
   swapFail:'Type a starting point to swap',swapFailInfo:'“My location” can only be the start.',searching:'Searching…',noDest:'Destination not found',noStart:'Starting point not found',addCity:'Add a city or street name.',searchFail:'Search failed',searchFailInfo:'Check your connection and try again.',noHints:'No matches yet. Try adding a city.',hintsFail:'Suggestions aren’t available right now. You can still press Get directions.',
   red:'Red Line',purple:'Purple Line',green:'Green Line',auto:'Match device',white:'White City',orchard:'Orange orchard',dusk:'Jaffa dusk',tide:'Night tide',negev:'Negev',gum:'Bubblegum',news:'Newsprint',blueprint:'Blueprint',neon:'Neon arcade',carmel:'Carmel forest',rain:'Rainy Haifa',cafe:'Café',wine:'Red wine',lilac:'Lilac hour',olive:'Olive grove',reef:'Eilat reef',light:'Light',soft:'Soft dark',dark:'Dark',station:n=>/station$/i.test(n)?n:n+' station',m:'m',km:'km',min:'min',h:'h'},
- he:{plan:'תכנון נסיעה',from:'נקודת מוצא',to:'יעד',mine:'שימוש במיקום שלי',swap:'החלפה בין המוצא ליעד',hints:'הצעות',go:'הצגת מסלול',clear:'ניקוי',edit:'עריכת הנסיעה',turn:'הפנייה הבאה',north:'סיבוב המפה לצפון',look:'ערכת נושא ושפה',lang:'שפה',theme:'ערכת נושא',zin:'הגדלה',zout:'הקטנה',center:'מרכוז על המיקום שלי',trip:'נסיעה',grab:'הרחבה או כיווץ של הפרטים',steps:'הוראות דרך',by:'אופן הנסיעה',car:'רכב',foot:'הליכה',bike:'אופניים',transit:'תחבורה ציבורית',future:'כולל קווים עתידיים (טרם נפתחו)',grp:'נוסעים ביחד',grpNew:'קבוצה חדשה',grpIntro:'כל מי שמצטרף רואה את כולם על המפה בזמן אמת, וגם את המסלול של מי שיצא לדרך. הקבוצה נסגרת מעצמה.',grpTo:x=>`אל ${x}`,fr:'חברים',frNone:'עוד אין חברים. לחצו על "הוספת חבר" ליד מישהו בקבוצה, או שלחו לו את קישור החברות שלכם.',frReqs:'בקשות חברות',frSent:'הבקשה נשלחה',frAdd:'הוספת חבר',frYes:'אישור',frNo:'דחייה',frLater:'לא עכשיו',frCancel:'ביטול הבקשה',frDel:'הסרה',frDelYes:'להסיר מהחברים?',frLink:'שליחת קישור החברות שלי',frMsg:'הוסיפו אותי כחבר ב־Wayfinder:',frCopied:'הקישור הועתק',frInvite:'הזמנה',frInvited:'הוזמנו',frStart:'קבוצה חדשה',frWith:n=>`הזמנה תישלח אל ${n} כשהקבוצה תיווצר.`,frPals:'הזמנת חברים',frAsk:n=>`בקשת חברות מאת ${n}`,frCall:n=>`הזמנה לקבוצה מאת ${n}`,frJoin:'הצטרפות',frLinkT:'להוסיף חבר?',frLinkInfo:'בקשת חברות תישלח למי ששלח לכם את הקישור. צריך לאשר אותה בצד השני.',frLinkGo:'שליחת בקשה',frOwn:'זה קישור החברות שלכם. שלחו אותו למישהו אחר.',frAlready:'אתם כבר חברים.',frDone:'הבקשה נשלחה. אחרי שתאושר, תראו אותם ברשימה.',frFail:'זה לא הצליח. בדקו את החיבור לאינטרנט ונסו שוב.',frCant:'לא הצלחנו לשלוח את הבקשה. אולי כבר אין שם חשבון.',frRules:'חברים ומקומות שמורים עוד לא הופעלו במסד הנתונים.',frSee:'חברים רואים את השם והתמונה שלכם. את המיקום הם רואים רק כשאתם יחד בקבוצה.',frBadge:n=>n===1?'חדש אחד':n+' חדשים',frLogin:'כדי להוסיף חברים צריך קודם להיכנס לחשבון.',bgGroup:'הקבוצה רואה איפה אתם',bgTrip:'עוקבים אחרי הנסיעה',bgTap:'הקישו לפתיחה',phoneNo:'הכניסה לחשבון מתוך האפליקציה עוד לא הוגדרה.',seatAsk:x=>`הקבוצה שלך${x?' עם '+x:''} פתוחה במכשיר אחר`,seatGo:'להמשיך כאן',seatMenu:'להמשיך את הקבוצה כאן',seatInfo:'אם ממשיכים כאן, הקבוצה תראה את המיקום של המכשיר הזה במקום.',seatAway:'הקבוצה רואה את המיקום של המכשיר השני שלך, לא של זה.',seatTake:'להשתמש במכשיר הזה',seatYou:'במכשיר השני שלך',seatLeft:'יצאת מהקבוצה במכשיר אחר.',seatMany:n=>`${n} אנשים`,frHere:'איתך בקבוצה',
+ he:{plan:'תכנון נסיעה',from:'נקודת מוצא',to:'יעד',mine:'שימוש במיקום שלי',swap:'החלפה בין המוצא ליעד',hints:'הצעות',go:'הצגת מסלול',clear:'ניקוי',edit:'עריכת הנסיעה',turn:'הפנייה הבאה',north:'סיבוב המפה לצפון',look:'ערכת נושא ושפה',lang:'שפה',theme:'ערכת נושא',zin:'הגדלה',zout:'הקטנה',center:'מרכוז על המיקום שלי',trip:'נסיעה',grab:'הרחבה או כיווץ של הפרטים',steps:'הוראות דרך',by:'אופן הנסיעה',car:'רכב',foot:'הליכה',bike:'אופניים',transit:'תחבורה ציבורית',future:'כולל קווים עתידיים (טרם נפתחו)',grp:'נוסעים ביחד',grpNew:'קבוצה חדשה',grpIntro:'כל מי שמצטרף רואה את כולם על המפה בזמן אמת, וגם את המסלול של מי שיצא לדרך. הקבוצה נסגרת מעצמה.',grpTo:x=>`אל ${x}`,fr:'חברים',frNone:'עוד אין חברים. לחצו על "הוספת חבר" ליד מישהו בקבוצה, או שלחו לו את קישור החברות שלכם.',frReqs:'בקשות חברות',frSent:'הבקשה נשלחה',frAdd:'הוספת חבר',frYes:'אישור',frNo:'דחייה',frLater:'לא עכשיו',frCancel:'ביטול הבקשה',frDel:'הסרה',frDelYes:'להסיר מהחברים?',frLink:'שליחת קישור החברות שלי',frMsg:'הוסיפו אותי כחבר ב־Wayfinder:',frCopied:'הקישור הועתק',frInvite:'הזמנה',frInvited:'הוזמנו',frStart:'קבוצה חדשה',frWith:n=>`הזמנה תישלח אל ${n} כשהקבוצה תיווצר.`,frPals:'הזמנת חברים',frAsk:n=>`בקשת חברות מאת ${n}`,frCall:n=>`הזמנה לקבוצה מאת ${n}`,frJoin:'הצטרפות',frLinkT:'להוסיף חבר?',frLinkInfo:'בקשת חברות תישלח למי ששלח לכם את הקישור. צריך לאשר אותה בצד השני.',frLinkGo:'שליחת בקשה',frOwn:'זה קישור החברות שלכם. שלחו אותו למישהו אחר.',frAlready:'אתם כבר חברים.',frDone:'הבקשה נשלחה. אחרי שתאושר, תראו אותם ברשימה.',frFail:'זה לא הצליח. בדקו את החיבור לאינטרנט ונסו שוב.',frCant:'לא הצלחנו לשלוח את הבקשה. אולי כבר אין שם חשבון.',frRules:'חברים ומקומות שמורים עוד לא הופעלו במסד הנתונים.',frSee:'חברים רואים את השם והתמונה שלכם. את המיקום הם רואים רק כשאתם יחד בקבוצה.',frBadge:n=>n===1?'חדש אחד':n+' חדשים',frLogin:'כדי להוסיף חברים צריך קודם להיכנס לחשבון.',bgGroup:'הקבוצה רואה איפה אתם',bgTrip:'עוקבים אחרי הנסיעה',bgTap:'הקישו לפתיחה',phoneNo:'הכניסה לחשבון מתוך האפליקציה עוד לא הוגדרה.',seatAsk:x=>`הקבוצה שלך${x?' עם '+x:''} פתוחה במכשיר אחר`,seatGo:'להמשיך כאן',seatMenu:'להמשיך את הקבוצה כאן',seatInfo:'אם ממשיכים כאן, הקבוצה תראה את המיקום של המכשיר הזה במקום.',seatAway:'הקבוצה רואה את המיקום של המכשיר השני שלך, לא של זה.',seatTake:'להשתמש במכשיר הזה',seatYou:'במכשיר השני שלך',seatLeft:'יצאת מהקבוצה במכשיר אחר.',seatMany:n=>`${n} אנשים`,frHere:'איתך בקבוצה',frWants:'בקשה חדשה',frNow:'חברים עכשיו',frWait:'מחכה לתשובה',frSince:d=>`חברים מאז ${d}`,frMap:'הצגה במפה',frSure:n=>`להסיר את ${n} מהחברים?`,frKeep:'ביטול',frEmpty:'עוד אין חברים',frHow:'שלחו את קישור החברות שלכם. אחרי שיפתחו אותו ותאשרו, הם יופיעו כאן.',
 plc:'מקומות שמורים',pickBtn:'לבחור על המפה',pickInfo:'הזיזו את המפה עד שהסיכה על המקום הנכון.',pickOk:'לבחור את המקום הזה',pickZoom:'צריך להתקרב עוד קצת',plcHome:'בית',plcWork:'עבודה',plcOther:'אחר',plcIcon:'סמל',edit_:'עריכה',plcColor:'צבע',plcGo:'הצגת מסלול',plcMap:'הצגה על המפה',plcMapInfo:'המקומות נשארים על המפה כסמלים קטנים. רק אתם רואים אותם.',plcAddHome:'הוספת בית',plcAdd:'הוספת מקום',plcNew:'מקום חדש',plcEdit:'עריכת מקום',plcName:'שם',plcNameP:'לדוגמה: חדר כושר',plcAddr:'כתובת או מקום',plcHere:'המיקום הנוכחי שלי',plcPick:'חפשו את הכתובת ובחרו אותה מהרשימה.',plcNeed:'קודם בחרו מקום מהרשימה.',plcNeedName:'תנו שם למקום.',plcNoLoc:'לא הצלחנו לקבל את המיקום.',plcDel:'מחיקת המקום',plcNone:'שמרו את הבית, העבודה ומקומות נוספים כדי לנווט אליהם בלחיצה אחת.',plcSee:'רק אתם רואים את הרשימה. אם יוצאים לדרך בקבוצה כש"הצגת המסלול שלי" פועלת, הקבוצה רואה לאן נוסעים.',plcKeep:'שמירת המקום',plcFull:'אפשר לשמור עד 30 מקומות. מחקו אחד קודם.',plcSpot:'נשמר מהמפה',plcMine:'המקום שבו עמדתי',acctEdit:'עריכת הפרופיל',back:'חזרה',acct:'חשבון',acctIntro:'עם חשבון, השם, התמונה, ערכת הנושא והשפה נשמרים בכל מכשיר. אפשר להמשיך להשתמש בהכול גם בלי חשבון.',acctGoogle:'המשך עם Google',acctInstead:'כניסה עם חשבון',acctName:'השם שלך',acctPic:'בחירת תמונה',acctPicNew:'החלפת תמונה',acctPicNo:'הסרת התמונה',acctPicG:'התמונה מ־Google',acctSee:'רק מי שנמצא איתך בקבוצה רואה את השם והתמונה. כתובת המייל נשארת פרטית.',acctMail:x=>`מחוברים בתור ${x}`,acctSave:'שמירה',acctSaved:'נשמר',acctOut:'יציאה מהחשבון',acctDel:'מחיקת החשבון',acctDelT:'למחוק את החשבון?',acctDelInfo:'השם, התמונה וההגדרות יימחקו ממסד הנתונים של האפליקציה. חשבון Google עצמו לא ישתנה.',acctDelYes:'מחיקה לצמיתות',acctAgain:'כדי להגן על החשבון, Google צריכה לוודא שזה באמת החשבון שלך. אחרי זה הוא יימחק.',acctAgainBtn:'אישור עם Google',acctFail:'הכניסה לא הצליחה. בדקו את החיבור לאינטרנט ונסו שוב.',acctPop:'הדפדפן חסם את החלון של Google. אפשרו חלונות קופצים לאתר הזה ונסו שוב.',acctOff:'הכניסה עם Google עוד לא הופעלה.',acctNoSave:'הכניסה הצליחה, אבל לא הצלחנו לשמור את החשבון ברשת. בינתיים הוא נשמר במכשיר הזה.',acctBadPic:'לא הצלחנו לפתוח את התמונה. נסו תמונה אחרת.',acctAs:n=>`יראו אותך בתור ${n}`,grpShow:'הצגת המסלול שלי',grpShowInfo:'כשיוצאים לדרך, הקבוצה רואה לאן נוסעים ומתי מגיעים.',grpToo:'גם אני לשם',grpOff:'יצאתי לדרך',grpStop:'הפסקת הצגת הנסיעה',grpNoRoute:'לא הצלחנו לשתף את המסלול',grpJoinRoute:'כשיוצאים לדרך, הם יראו גם את המסלול והיעד. אפשר לכבות את זה בקבוצה.',grpName:'השם שלך',grpHours:'הקבוצה תיסגר אחרי',hrs:n=>n===1?'שעה':n+' שעות',grpCreate:'יצירה ושיתוף המיקום שלי',grpJoinT:'להצטרף לקבוצה?',grpJoinInfo:x=>`כל מי שבקבוצה יראה את השם והמיקום שלך בזמן אמת עד ${x}, או עד ליציאה מהקבוצה.`,grpJoin:'הצטרפות ושיתוף המיקום שלי',grpNo:'לא עכשיו',grpClose:'סגירה',
   grpNeedName:'קודם צריך להקליד שם.',grpGone:'הקבוצה הסתיימה, או שהקישור שגוי.',grpFail:'לא הצלחנו להתחבר. בדקו את החיבור לאינטרנט ונסו שוב.',grpFull:'הקבוצה מלאה.',grpEnded:'הקבוצה הסתיימה. המיקום שלך כבר לא משותף.',grpWait:'מתחברים…',
   grpAll:'הצגת כולם',grpFew:'הצגת פחות',grpPlanTo:'תכנון נסיעה',grpSpot:n=>`המיקום של ${n}`,grpLost:n=>`${n} כבר לא בשיתוף. המסלול מוביל למיקום האחרון.`,grpInvite:'שליחת הקישור',grpCopied:'הקישור הועתק',grpAlone:'עוד אין כאן אף אחד. שלחו את הקישור.',grpMsg:'הצטרפו לקבוצה שלי וראו איפה כולם:',grpMsgTrip:x=>`אני בדרך אל ${x}. בואו איתי:`,
@@ -3768,8 +3792,19 @@ async function keepAwake(want){
  let fromMain=false,showing=null;
  function drawAcct(){
   const page_=acct?acctScreen:'in',was=showing;showing=page_;
+  const same=abox.open&&was===page_,top_=abox.scrollTop,rows=same&&page_==='friends'?new Map([...abox.querySelectorAll('.pals_ li')].map(x=>[x.dataset.id,x.getBoundingClientRect().top])):null;
+  const at=document.activeElement?.closest?.('.pals_ [data-do]'),had=rows&&at&&[at.closest('li').dataset.id,at.dataset.do];
   drawPage();
   const to=acct&&before_();topbar(abox,acct?()=>abox.close():finish,to&&(()=>page(to)));
+  if(same)abox.scrollTop=top_;
+  if(rows){
+   if(had)abox.querySelector(`.pals_ li[data-id="${CSS.escape(had[0])}"] [data-do="${had[1]}"]`)?.focus();
+   if(!calm.matches)for(const li of abox.querySelectorAll('.pals_ li')){
+    const y=rows.get(li.dataset.id),by=y-li.getBoundingClientRect().top;
+    if(y===undefined)li.animate([{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'none'}],{duration:300,easing:'cubic-bezier(.2,.8,.2,1)'});
+    else if(Math.abs(by)>1)li.animate([{transform:`translateY(${by}px)`},{transform:'none'}],{duration:380,easing:'cubic-bezier(.2,.8,.2,1)'});
+   }
+  }
   // Slide only when the page really changed, not when something on it was updated.
   abox.classList.remove('deeper','back');
   if(abox.open&&was&&was!==page_){void abox.offsetWidth;abox.classList.add(DEPTH[page_]<DEPTH[was]?'back':'deeper')}
@@ -3839,7 +3874,7 @@ async function keepAwake(want){
  addEventListener('storage',e=>{if(e.key==='recent'){readRec();tellPlaces()}});
 const called=new Map();
  try{soc.places=JSON.parse(localStorage.getItem('places'))||{}}catch(e){}
- const page=to=>{acctScreen=to;acctNote='';draft=null;drawAcct();abox.scrollTop=0};
+ const page=to=>{palOpen=palSure=null;acctScreen=to;acctNote='';draft=null;drawAcct();abox.scrollTop=0};
  const nameOf=id=>soc.cards[id]?.name||soc.req[id]?.name||soc.inv[id]?.name||data?.people?.[id]?.name||'?';
  const isFriend=id=>Object.hasOwn(soc.friends,id);
  function unwatch(){stops.forEach(f=>f());stops=[];watched=null;Object.assign(soc,{friends:{},req:{},sent:{},inv:{},cards:{},places:{},off:false});HUSH.clear();called.clear();seat=undefined;seatSure=false;offer=null;myLooks={};keepLooks();healed=bare=recOff=false;rec=[];keepRec();try{localStorage.removeItem('places')}catch(e){}social()}
@@ -3880,7 +3915,7 @@ const called=new Map();
  }
  function social(){
   paintAcct();drawCall();tellPlaces();
-  if(abox.open&&['home','friends','places'].includes(acctScreen)&&!abox.querySelector('.sure'))drawAcct();
+  if(abox.open&&['home','friends','places'].includes(acctScreen)&&!abox.querySelector('.sure,.leaving'))drawAcct();
   if(box.open&&gid&&data&&screen!=='join')people();
  }
  const change=async w=>{const f=await patient(connect());await patient(f.update(f.ref(f.db),typeof w==='function'?w(f):w))};
@@ -3914,6 +3949,7 @@ const called=new Map();
  }
  // Run a tap's work once, and say so if it failed.
  const run=(work,bad='frFail')=>async b=>{b.disabled=true;try{await work()}catch(e){b.disabled=false;const note=t(soc.off?'frRules':bad);if(abox.open){acctNote=soc.off?'frRules':bad;drawAcct()}else{refused=soc.off?'frRules':bad;if(box.open)draw()}}};
+ const ico=d=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`,MARK={yes:ico('<path d="M5 12.500l4.500 4.500L19 7.500"/>'),no:ico('<path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/>'),chev:'<svg class="ico chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.500l6 6 6-6"/></svg>',map:ico('<path d="M12 21c-4-4.500-6.500-7.500-6.500-11a6.500 6.500 0 0 1 13 0c0 3.500-2.500 6.500-6.500 11z"/><circle cx="12" cy="10" r="2.3"/>'),add:ico('<circle cx="10" cy="8" r="3.7"/><path d="M3.500 20c0-4 3-6.200 6.500-6.200 1.300 0 2.500.3 3.500.8M18 14v6M15 17h6"/>'),people:ico('<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14.500c2.200.8 3.500 2.700 3.500 5.500"/>')};
  /* What pops up under the search card: an invitation, or else a friend request */
  let calling=null,told='';
  function drawCall(){
@@ -3923,7 +3959,7 @@ const called=new Map();
   $('call').hidden=!calling;if(!calling){told='';return}
   $('call').classList.toggle('inv',!!calling.inv);
   $('callText').textContent=calling.seat?t('seatAsk',offer.who):t(calling.inv?'frCall':'frAsk',iso(calling.inv?nameOf(calling.id):calling.x.name));
-  $('callYes').textContent=t(calling.seat?'seatGo':calling.inv?'frJoin':'frYes');$('callNo').textContent=t('frLater');
+  $('callYes').innerHTML=MARK.yes;$('callYes').append(t(calling.seat?'seatGo':calling.inv?'frJoin':'frYes'));$('callFace').hidden=!!calling.seat;if(!calling.seat)showFace($('callFace'),soc.cards[calling.id]||{name:calling.inv?nameOf(calling.id):calling.x.name});$('callNo').textContent=t('frLater');
   const news=calling.id+(calling.x?.t||'');
   if(PHONE&&document.hidden&&news!==told)PHONE.Phone.notify({title:'Wayfinder',text:$('callText').textContent.replace(/[\u2068\u2069]/g,''),channel:t('fr')}).catch(()=>{});
   told=news;
@@ -4107,6 +4143,7 @@ const called=new Map();
   await put_(v);return fresh?v:null;
  }
  const row_=(icon,text,go,extra)=>{const b=button('',go);b.append(pic_(icon),el('span',text));if(extra)b.append(el('em',extra));return b};
+ let palOpen=null,palSure=null; // the friend whose row is open, and the one about to be removed
  const PAGES={
   home(note){
    const top=el('div',undefined,'whoami'),b=el('b',acct.name),x=el('div'),menu=el('div',undefined,'menu'),n=Object.keys(soc.req).length;
@@ -4116,22 +4153,60 @@ const called=new Map();
    abox.append(el('h2',t('acct')),top,...note,menu);
   },
   friends(note){
-   const acts=el('div',undefined,'acts'),part=(title,ids,fill)=>{if(!ids.length)return;const ul=el('ul',undefined,'rows');for(const id of ids){const li=el('li');fill(id,li);ul.append(li)}if(title)abox.append(el('h3',title));abox.append(ul)};
-   const do_=(...b)=>{const d=el('div',undefined,'do');d.append(...b);return d};
+   const part=(title,ids,fill,loud)=>{
+    if(!ids.length)return;
+    const h=el('h3',title),ul=el('ul',undefined,'rows pals_');h.append(el('span',ids.length,'count'+(loud?'':' calm_')));
+    for(const id of ids){const li=el('li');li.dataset.id=id;fill(id,li);ul.append(li)}
+    abox.append(h,ul);
+   };
+   const mark=(kind,label,go)=>{const b=button('',go,'yn '+(kind==='yes'?'y':'n'));b.innerHTML=MARK[kind];b.setAttribute('aria-label',label);b.title=label;b.dataset.do=kind;return b};
+   const act=(icon,text,go,cls)=>{const b=button('',go,cls);b.innerHTML=MARK[icon]||'';b.append(text);b.dataset.do=text;return b};
+   // The row answers at once; the list follows when that is done. If it fails, the row comes back.
+   const leave=(li,how,work,words)=>async b=>{
+    if(li.classList.contains('leaving'))return;
+    li.classList.add('leaving',how);b.classList.add('hit');for(const x of li.querySelectorAll('button'))x.disabled=true;
+    if(words){li.querySelector('.who small').textContent=words;navigator.vibrate?.(12)}
+    const [r]=await Promise.allSettled([work(),new Promise(ok=>setTimeout(ok,calm.matches?0:words?950:200))]);
+    acctNote=r.status==='rejected'?soc.off?'frRules':'frFail':'';
+    if(!li.isConnected)return;
+    li.classList.remove('leaving');drawAcct();
+   };
    abox.append(el('h2',t('fr')),...note);
    if(soc.off)abox.append(el('p',t('frRules'),'bad'));
-   part(t('frReqs'),Object.keys(soc.req),(id,li)=>li.append(face_(soc.req[id]),who(soc.req[id]),do_(button(t('frYes'),run(()=>accept(id)),'yes'),button(t('frNo'),run(()=>decline(id))))));
-   const ids=Object.keys(soc.friends).sort((a,b)=>nameOf(a).localeCompare(nameOf(b)));
-   part(Object.keys(soc.req).length&&ids.length?t('fr'):'',ids,(id,li)=>{
-    const c=soc.cards[id],here_=gid&&data?.people?.[id],done=gid&&justAsked(id),go=here_||!c?null:gid&&data?button(t(done?'frInvited':'frInvite'),run(()=>call(id).then(drawAcct)),done?'':'yes'):button(t('frStart'),()=>{abox.close();openGroup('new');guestOf=id;draw()},'yes');
-    if(done&&go)go.disabled=true;
-    const del=button(t('frDel'),b=>{b.textContent=t('frDelYes');b.classList.add('sure');b.onclick=()=>{b.classList.remove('sure');run(()=>unfriend(id))(b)}});
-    li.append(face_(c||{name:'?'}),who(c||{name:'…'},here_?t('frHere'):''),do_(...(go?[go]:[]),del));
+   part(t('frReqs'),Object.keys(soc.req).filter(id=>!isFriend(id)),(id,li)=>{
+    const x=el('div',undefined,'line'),name=soc.req[id].name;
+    x.append(face_(soc.req[id]),who(soc.req[id],t('frWants')),mark('yes',t('frYes')+', '+name,leave(li,'ok',()=>accept(id),t('frNow'))),mark('no',t('frNo')+', '+name,leave(li,'gone',()=>decline(id))));li.append(x);
+   },true);
+   const near=id=>!!(gid&&data?.people?.[id]),ids=Object.keys(soc.friends).sort((a,b)=>near(b)-near(a)||nameOf(a).localeCompare(nameOf(b)));
+   part(t('fr'),ids,(id,li)=>{
+    const c=soc.cards[id],here_=near(id),since=soc.friends[id],line=button('',()=>{
+     const open=palOpen!==id;palOpen=open?id:null;palSure=null;
+     for(const x of abox.querySelectorAll('.pals_ li')){const on=open&&x===li,l=x.querySelector('.line[aria-expanded]');x.classList.toggle('open',on);l?.setAttribute('aria-expanded',on);if(!on&&x.querySelector('.sure'))x.fill_()}
+     if(open)setTimeout(()=>li.scrollIntoView({block:'nearest',behavior:calm.matches?'auto':'smooth'}),280);
+    },'line'),face=face_(c||{name:'?'}),fold=el('div',undefined,'fold'),inner=el('div'),do_=el('div',undefined,'do');
+    if(here_){face.style.setProperty('--c',tint(id));face.classList.toggle('on',sharing(id))}
+    line.dataset.do='line';line.setAttribute('aria-expanded',palOpen===id);
+    line.append(face,who(c||{name:'…'},here_?data.at?.[id]?said(id):t('frHere'):Number.isFinite(since)?t('frSince',new Date(since).toLocaleDateString(lang==='he'?'he-IL':'en-GB',{month:'short',year:'numeric'})):''));line.insertAdjacentHTML('beforeend',MARK.chev);
+    li.fill_=()=>{
+     do_.textContent='';
+     if(palSure===id){
+      do_.append(el('p',t('frSure',iso(nameOf(id)))),act('',t('frKeep'),()=>{palSure=null;li.fill_();do_.lastChild.focus()}),act('',t('frDel'),leave(li,'gone',()=>unfriend(id)),'red sure'));return;
+     }
+     if(here_){if(data.at?.[id])do_.append(act('map',t('frMap'),()=>{abox.close();visit(id)},'yes'))}
+     else if(c&&gid&&data){const done=justAsked(id),b=act(done?'yes':'add',t(done?'frInvited':'frInvite'),run(()=>call(id).then(drawAcct)),done?'':'yes');b.disabled=done;do_.append(b)}
+     else if(c)do_.append(act('people',t('frStart'),()=>{abox.close();openGroup('new');guestOf=id;draw()},'yes'));
+     do_.append(act('',t('frDel'),()=>{palSure=id;li.fill_();do_.querySelector('button').focus()},'red'));
+    };
+    if(palSure===id&&palOpen!==id)palSure=null;
+    li.classList.toggle('open',palOpen===id);li.fill_();inner.append(do_);fold.append(inner);li.append(line,fold);
    });
-   part(t('frSent'),Object.keys(soc.sent).filter(id=>!isFriend(id)),(id,li)=>li.append(face_({name:nameOf(id)}),who({name:nameOf(id)==='?'?t('frSent'):nameOf(id)}),do_(button(t('frCancel'),run(()=>unask(id))))));
-   if(!ids.length&&!soc.off)abox.append(el('p',t('frNone')));
-   abox.append(el('p',t('frSee')));
-   acts.append(button(t('frLink'),b=>sendOwn(b),'go wide'));abox.append(acts);
+   part(t('frSent'),Object.keys(soc.sent).filter(id=>!isFriend(id)&&!soc.req[id]),(id,li)=>{
+    const x=el('div',undefined,'line wait'),n=nameOf(id),known=n!=='?';
+    x.append(face_({name:n}),who({name:known?n:t('frSent')},t('frWait')),mark('no',t('frCancel')+(known?', '+n:''),leave(li,'gone',()=>unask(id))));li.append(x);
+   });
+   if(!soc.off&&!ids.length&&!Object.keys(soc.req).length&&!Object.keys(soc.sent).length){const d=el('div',undefined,'nobody'),x=el('span');x.innerHTML=MARK.people;d.append(x,el('b',t('frEmpty')),el('p',t('frHow')));abox.append(d)}
+   const acts=el('div',undefined,'acts'),send=button('',async b=>{const w=b.lastChild;await sendOwn(w);if(w.textContent===t('frCopied')){b.firstChild.outerHTML=MARK.yes;setTimeout(()=>{if(b.isConnected){b.firstChild.outerHTML=MARK.add;w.textContent=t('frLink')}},2200)}},'go wide withico');
+   send.innerHTML=MARK.add;send.append(el('span',t('frLink')));acts.append(send);abox.append(acts,el('p',t('frSee'),'after'));
   },
   places(note){
    const ul=el('ul',undefined,'rows'),acts=el('div',undefined,'acts'),list=spots();
