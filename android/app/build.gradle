@@ -54,7 +54,7 @@ dependencies {
     implementation "androidx.credentials:credentials:1.5.0"
     implementation "androidx.credentials:credentials-play-services-auth:1.5.0"
     implementation "com.google.android.libraries.identity.googleid:googleid:1.1.1"
-    // Notifications while the app is closed
+    // Notifications while the app is closed (settings come from the page)
     implementation "com.google.firebase:firebase-messaging:24.1.0"
     // Android Auto
     implementation "androidx.car.app:app:1.7.0"
