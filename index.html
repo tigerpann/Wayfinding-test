@@ -2733,6 +2733,71 @@ async function keepAwake(want){
   return all.every(Boolean)?all.join(';'):null;
  }
  const canRide=()=>mode()==='transit'&&view==='preview'&&!!dest&&!!trip&&!!arrival&&arrival.secs<4*3600&&(trip.onFoot||!!railOf()); // not for a trip planned for tomorrow
+ /* My route in a few characters: its start and the points where the routing service would pick another road, as steps
+    from the destination. Both sides build the line from those with the same service, so both get the same one. */
+ const SIGNS='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_',MARKS_=8;
+ function pack(list,to){
+  let out='';
+  for(const q of list){
+   const a=Math.round((q.lat-to.lat)*1e5)+2**19,b=Math.round((q.lng-to.lng)*1e5)+2**18;
+   if(a<0||a>=2**20||b<0||b>=2**19)return null; // too far away to write down
+   let n=(a*2**19+b)*8+Math.round(q.dir/45)%8,x='';
+   for(let i=0;i<7;i++){x=SIGNS[n%64]+x;n=Math.floor(n/64)}
+   out+=x;
+  }
+  return out;
+ }
+ function unpack(x,to){
+  if(!x||x.length%7||x.length>MARKS_*7||/[^\w-]/.test(x))return null;
+  return x.match(/.{7}/g).map(p=>{let n=0;for(const c of p)n=n*64+SIGNS.indexOf(c);const dir=n%8*45;n=Math.floor(n/8);return{lat:to.lat+(Math.floor(n/2**19)-2**19)/1e5,lng:to.lng+(n%2**19-2**18)/1e5,dir}});
+ }
+ async function rebuild(by,code,to){
+  const list=unpack(code,to);if(!list)throw 0;
+  const at=[...list,to].map(q=>q.lng.toFixed(5)+','+q.lat.toFixed(5)).join(';'),dirs=[...list.map(q=>q.dir+',60'),'0,180'].join(';');
+  const url=`https://routing.openstreetmap.de/routed-${by}/route/v1/driving/${at}?overview=full&geometries=geojson&continue_straight=true`;
+  let d=await(await fetch(url+'&bearings='+dirs)).json();
+  if(d.code!=='Ok')d=await(await fetch(url)).json();
+  if(d.code!=='Ok')throw 0;
+  return d.routes[0].geometry.coordinates;
+ }
+ // The stretches of one line that the other does not follow.
+ function strays(L,M){
+  const step=Math.max(20,L.len/400),out=[];let open=null;
+  for(let m=0;m<=L.len;m+=step){
+   if(nearOn(M,pointAt(L,m)).d>25){if(open)open[1]=m;else out.push(open=[m,m])}else open=null;
+  }
+  return out;
+ }
+ async function describe(by,coords,to){
+  const L=measured(coords),spots_=[Math.min(5,L.len/2)];let best=null;
+  for(let turn=0;turn<4;turn++){
+   const code=pack(spots_.map(m=>{const q=pointAt(L,m);return{lat:q.lat,lng:q.lng,dir:dirAt(L,m)}}),to);if(code===null)break;
+   const M=measured(await rebuild(by,code,to)),gaps=strays(L,M),off=[...gaps,...strays(M,L)].reduce((n,[a,b])=>n+b-a+20,0);
+   if(!best||off<best.off)best={code,off,path:M};
+   if(!off||!gaps.length)break;
+   const room=MARKS_-spots_.length;if(room<1)break;
+   for(const [a,b] of gaps.sort((x,y)=>y[1]-y[0]-x[1]+x[0]).slice(0,room)){
+    // On the longest straight piece in the middle of the stretch, away from junctions
+    let m=(a+b)/2,long=0;const lo=a+(b-a)*.2,hi=b-(b-a)*.2;
+    for(let i=1;i<L.at.length;i++){const x=Math.max(lo,L.at[i-1]),y=Math.min(hi,L.at[i]);if(y-x>long){long=y-x;m=(x+y)/2}}
+    if(!spots_.some(x=>Math.abs(x-m)<15))spots_.push(m);
+   }
+   spots_.sort((a,b)=>a-b);
+  }
+  return best;
+ }
+ let told_=null,noCode=false;
+ function myCode(){
+  const by=mode(),line=trip?.geometry;
+  if(noCode||by==='transit'||!dest||view==='browse'||!(line?.coordinates?.length>1))return'';
+  const old=told_?.dest===dest&&told_.by===by?told_:null;
+  if(old?.line===line)return old.code;
+  // Still the same way, only asked again: nothing to tell.
+  if(old?.path&&!strays(measured(line.coordinates),old.path).length){old.line=line;return old.code}
+  const me=told_={line,dest,by,code:old?.code||'?',path:null};
+  describe(by,line.coordinates,{lat:+dest.lat.toFixed(5),lng:+dest.lng.toFixed(5)}).catch(()=>null).then(r=>{if(told_!==me)return;me.code=r?.code||'';me.path=r?.path||null;syncWay()});
+  return me.code;
+ }
  function going(){
   if(paused||!showRoute||!dest)return null;
   let by=mode(),rail='';
@@ -2741,7 +2806,7 @@ async function keepAwake(want){
    if(railOn!==dest)return null;
    if(view==='preview'&&trip&&!walkTo){const r=trip.onFoot?'':railOf();if(r===null)return null;railWay=r}
    if(railWay)rail=railWay;else by='foot';
-  }else{railOn=null;if(view!=='nav')return null}
+  }else{railOn=null;rail=myCode();if(view!=='nav')return null}
   return{lat:+dest.lat.toFixed(5),lng:+dest.lng.toFixed(5),label:(named(dest.names)||'?').slice(0,80),by,...(rail?{rail}:{})};
  }
  function syncWay(){
@@ -2756,7 +2821,7 @@ async function keepAwake(want){
   if(key===sent&&!(wayBad&&Date.now()>retry))return;
   if(!g&&!had){sent=key;return}
   sent=key;
-  connect().then(f=>f.set(f.at(`${gid}/way/${uid}`),v)).then(()=>{wayBad=false;publish(true)},()=>{wayBad=true;retry=Date.now()+60000;if(box.open&&screen==='in')people()});
+  connect().then(f=>f.set(f.at(`${gid}/way/${uid}`),v)).then(()=>{wayBad=false;publish(true)},()=>{if(v?.rail&&v.by!=='transit'&&!noCode){noCode=true;sent='';syncWay();return}wayBad=true;retry=Date.now()+60000;if(box.open&&screen==='in')people()});
  }
  // Where a friend is heading, while it's current. Trains lose GPS underground, so those stay longer.
  function wayOf(id){
@@ -3448,7 +3513,10 @@ async function keepAwake(want){
   return{coords:[...head,...rail,...tail],rail:L};
  }
  async function findWay(id,a,to){
-  const old=ways[id]?.of===to.id&&ways[id].by===to.by?ways[id]:{},w=ways[id]={of:to.id,tag:tag(to),by:to.by,asked:Date.now(),coords:old.coords||null,rail:old.rail||null};
+  const old=ways[id]?.of===to.id&&ways[id].by===to.by?ways[id]:{},w=ways[id]={of:to.id,tag:tag(to),by:to.by,asked:Date.now(),coords:old.coords||null,rail:old.rail||null,held:false,sure:false};
+  // Their device is still writing its route down: wait for it, but not for ever.
+  if(to.by!=='transit'&&to.rail==='?'&&!old.held){w.held=true;return}
+  if(to.by!=='transit'&&to.rail&&to.rail!=='?')try{const c=await rebuild(to.by,to.rail,to);if(ways[id]===w){w.coords=c;w.rail=null;w.sure=true;update()}return}catch(e){}
   try{
    const r=to.by==='transit'?await trainWay(a,to):{coords:await road_(to.by,[a.lng,a.lat],[to.lng,to.lat],to.by==='car'?cars[id]?.dir??null:null)};
    if(ways[id]===w){w.coords=r.coords;w.rail=r.rail||null;update()}
@@ -3466,7 +3534,7 @@ async function keepAwake(want){
     const n=nearOn(L,place(a.lng,a.lat,''),car?.dir??null,w.at??null);off=n.d;w.at=n.along;
     list.push([id,L,car&&car.L===L?Math.max(0,car.along):n.along,w.rail]);
    }
-   if((!same||(!w.coords||off>(to.by==='transit'?150:60))&&Date.now()-w.asked>20000)&&!document.hidden)findWay(id,a,to);
+   if((!same||(!w.coords||!w.sure&&off>(to.by==='transit'?150:60))&&Date.now()-w.asked>20000)&&!document.hidden)findWay(id,a,to);
   }
   list.sort((x,y)=>!!x[3]-!!y[3]); // train trips last: their line runs beside the rail line, which has the middle
   planLanes(list);
