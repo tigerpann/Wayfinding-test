@@ -1,13 +1,10 @@
 package io.github.tigerpann.wayfinder;
 
-import android.app.NotificationChannel;
-import android.app.NotificationManager;
-import android.app.PendingIntent;
-import android.content.Context;
+import android.Manifest;
 import android.content.Intent;
 import android.os.Build;
 import android.view.WindowManager;
-import androidx.core.app.NotificationCompat;
+import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
 import androidx.credentials.Credential;
 import androidx.credentials.CredentialManager;
@@ -18,18 +15,20 @@ import androidx.credentials.GetCredentialResponse;
 import androidx.credentials.exceptions.GetCredentialCancellationException;
 import androidx.credentials.exceptions.GetCredentialException;
 import com.getcapacitor.JSObject;
+import com.getcapacitor.PermissionState;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
+import com.google.firebase.messaging.FirebaseMessaging;
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 
 /** The few things a web page can't do by itself inside an app. */
-@CapacitorPlugin(name = "Phone")
+@CapacitorPlugin(name = "Phone", permissions = @Permission(alias = "notes", strings = { Manifest.permission.POST_NOTIFICATIONS }))
 public class PhonePlugin extends Plugin {
-
-    private static final String CHANNEL = "friends";
 
     /** Google's own account picker. The page gets a short-lived proof of who it is, never a password. */
     @PluginMethod
@@ -86,26 +85,60 @@ public class PhonePlugin extends Plugin {
     /** A friend request or invitation that arrived while the app was in the background. */
     @PluginMethod
     public void notify(PluginCall call) {
-        Context context = getContext();
-        NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            manager.createNotificationChannel(
-                new NotificationChannel(CHANNEL, call.getString("channel", "Friends"), NotificationManager.IMPORTANCE_HIGH)
-            );
-        }
-        Intent open = new Intent(context, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        manager.notify(
-            7,
-            new NotificationCompat.Builder(context, CHANNEL)
-                .setSmallIcon(R.drawable.ic_arrow)
-                .setContentTitle(call.getString("title", "Wayfinder"))
-                .setContentText(call.getString("text", ""))
-                .setPriority(NotificationCompat.PRIORITY_HIGH)
-                .setAutoCancel(true)
-                .setContentIntent(PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE))
-                .build()
-        );
+        Push.show(getContext(), call.getString("text", ""), call.getString("channel", "Friends"), "page");
         call.resolve();
+    }
+
+    /**
+     * Instant notifications: gives the page this phone's address, so the server can reach it.
+     * state is "on", "ask" (the person hasn't been asked) or "no" (blocked in the phone's settings).
+     */
+    @PluginMethod
+    public void push(PluginCall call) {
+        if (Boolean.TRUE.equals(call.getBoolean("off", false))) {
+            Push.saved(getContext()).edit().putBoolean("on", false).apply();
+            if (Push.start(getContext())) FirebaseMessaging.getInstance().deleteToken();
+            call.resolve();
+            return;
+        }
+        Push.saved(getContext())
+            .edit()
+            .putString("app", call.getString("app"))
+            .putString("key", call.getString("key"))
+            .putString("project", call.getString("project"))
+            .putString("sender", call.getString("sender"))
+            .putString("channel", call.getString("channel", "Friends"))
+            .apply();
+        boolean mayAsk = Build.VERSION.SDK_INT >= 33 && getPermissionState("notes") != PermissionState.GRANTED;
+        if (mayAsk && Boolean.TRUE.equals(call.getBoolean("ask", false))) requestPermissionForAlias("notes", call, "pushAsked");
+        else if (mayAsk && getPermissionState("notes") != PermissionState.DENIED) call.resolve(new JSObject().put("state", "ask"));
+        else pushAsked(call);
+    }
+
+    @PermissionCallback
+    private void pushAsked(PluginCall call) {
+        if (!NotificationManagerCompat.from(getContext()).areNotificationsEnabled()) {
+            call.resolve(new JSObject().put("state", "no"));
+            return;
+        }
+        try {
+            if (!Push.start(getContext())) {
+                call.reject("No settings", "setup");
+                return;
+            }
+            FirebaseMessaging.getInstance()
+                .getToken()
+                .addOnCompleteListener((task) -> {
+                    if (!task.isSuccessful()) {
+                        call.reject("No address: " + task.getException(), "failed");
+                        return;
+                    }
+                    Push.saved(getContext()).edit().putBoolean("on", true).apply();
+                    call.resolve(new JSObject().put("state", "on").put("token", task.getResult()));
+                });
+        } catch (RuntimeException e) {
+            call.reject("" + e.getMessage(), "failed");
+        }
     }
 
     /** Spoken directions. Answers ok:false when the phone has no voice for the language. */

@@ -14,6 +14,21 @@ public class MainActivity extends BridgeActivity {
     /** A group or friend link that opened the app, kept until the page asks for it. */
     static String link = null;
 
+    /** Is the app on the screen right now? */
+    static volatile boolean visible = false;
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        visible = true;
+    }
+
+    @Override
+    public void onStop() {
+        visible = false;
+        super.onStop();
+    }
+
     @Override
     public void onCreate(Bundle state) {
         registerPlugin(PhonePlugin.class);
@@ -57,10 +72,10 @@ public class MainActivity extends BridgeActivity {
         if (bridge != null && bridge.getWebView() != null) bridge.getWebView().evaluateJavascript("window.phoneLink&&window.phoneLink()", null);
     }
 
-    // Only the two kinds of links Wayfinder makes itself.
+    // Only the two kinds of links Wayfinder makes itself. A profile link also carries the name.
     private static String linkIn(Intent intent) {
         Uri uri = intent == null ? null : intent.getData();
-        String part = uri == null || !Intent.ACTION_VIEW.equals(intent.getAction()) ? null : uri.getFragment();
-        return part != null && part.matches("[gf]=[A-Za-z0-9_-]{1,128}") ? "#" + part : null;
+        String part = uri == null || !Intent.ACTION_VIEW.equals(intent.getAction()) ? null : uri.getEncodedFragment();
+        return part != null && part.matches("[gf]=[A-Za-z0-9_-]{1,128}(&n=[A-Za-z0-9%_~-]{1,200})?") ? "#" + part : null;
     }
 }
